@@ -7,134 +7,179 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Boxtimer">
-<meta name="theme-color" content="#15120f">
+<meta name="theme-color" content="#060807">
 <meta name="robots" content="noindex,nofollow">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>Boxtimer</title>
-<meta name="claude:search" content="Ein Rundentimer fürs Boxtraining mit Glocke, Pausen, Vorbereitungszeit und Vorwarnung vor Rundenende. Man stellt Runden, Rundenzeit und Pause ein oder wählt eine Vorlage wie Profi, Amateur oder Tabata und startet den Timer. Der Bildschirm wird in der Runde rot, in der Pause blau und zeigt riesige Ziffern. Auch Intervalltimer, Round Timer, Boxing Timer, HIIT-Timer.">
+<meta name="claude:search" content="Ein Rundentimer fürs Boxtraining mit Glocke, Pausen, Vorbereitungszeit und Vorwarnung vor Rundenende. Man stellt Runden, Rundenzeit und Pause ein oder wählt eine Vorlage wie Profi, Amateur oder Tabata und startet den Timer. Schwarze Oberfläche mit großem Ring, der in der Runde grün, bei der Vorwarnung gelb und in der Pause rot leuchtet. Auch Intervalltimer, Round Timer, Boxing Timer, HIIT-Timer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Barlow+Semi+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* Layout: eine Bühne mit riesigen Ziffern, die je Phase die Farbe der Ringecke annimmt
-   (rote Ecke = Runde, blaue Ecke = Pause, gelb = Vorbereitung). Einstellungen darunter,
-   beim Laufen ausgeblendet. Bewusst nur ein Thema: die Phasenfarben sind die Oberfläche. */
+/* Layout: schwarze Bühne, in der Mitte ein großer Stoppuhr-Ring, der abläuft.
+   Farben wie bei Gym-Timern: Grün = Runde läuft, Gelb = Vorwarnung, Rot = Pause.
+   Weiß trägt Ziffern und Text. Einstellungen darunter, beim Laufen ausgeblendet. */
 :root{
   color-scheme: dark;
-  --ink:#15120f;        /* Hallenboden, Ruhezustand */
-  --canvas:#f1eadb;     /* Ringboden-Leinen, Schrift */
-  --red:#c5221b;        /* rote Ecke: Runde */
-  --blue:#1c3d8c;       /* blaue Ecke: Pause */
-  --gold:#e9ad1c;       /* Vorbereitung, Vorwarnung */
-  --line:rgba(241,234,219,.22);
+  --black:#060807;
+  --panel:#111513;
+  --panel2:#1a201d;
+  --white:#f3f6f2;
+  --mute:rgba(243,246,242,.56);
+  --line:rgba(243,246,242,.12);
+  --green:#25e36e;
+  --amber:#ffc31f;
+  --red:#ff3a2f;
   --display:"Big Shoulders Display","Oswald","Arial Narrow",Impact,sans-serif;
   --body:"Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;
-  --bg:var(--ink); --fg:var(--canvas);
+  --accent:var(--green);
+  --ring:min(80vw,44vh);
 }
 *{box-sizing:border-box;margin:0}
 html,body{height:100%}
 body{
-  display:flex;flex-direction:column;overflow-y:auto;
-  background:var(--ink);color:var(--canvas);
+  display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior-y:none;
+  background:var(--black);color:var(--white);
   font-family:var(--body);font-size:17px;line-height:1.35;
-  -webkit-tap-highlight-color:transparent;
+  -webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;
 }
-body[data-phase="prep"]{--bg:var(--gold);--fg:var(--ink)}
-body[data-phase="work"]{--bg:var(--red);--fg:var(--canvas)}
-body[data-phase="rest"]{--bg:var(--blue);--fg:var(--canvas)}
-body[data-phase="done"]{--bg:var(--canvas);--fg:var(--ink)}
-body[data-phase="work"].warn{--bg:var(--gold);--fg:var(--ink)}
+body[data-phase="prep"]{--accent:var(--amber)}
+body[data-phase="work"]{--accent:var(--green)}
+body[data-phase="rest"]{--accent:var(--red)}
+body[data-phase="done"]{--accent:var(--white)}
+body[data-phase="work"].warn{--accent:var(--amber)}
+body:not([data-phase="idle"]){--ring:min(88vw,54vh)}
 
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation}
-button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
-body:not([data-phase="idle"]) button:focus-visible{outline-color:var(--fg)}
+button:focus-visible{outline:3px solid var(--white);outline-offset:3px}
 
 /* ---------- Bühne ---------- */
 .stage{
-  flex:1 0 62%;display:flex;flex-direction:column;
-  background:var(--bg);color:var(--fg);
-  padding:calc(18px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left));gap:10px;
-  transition:background-color .25s,color .25s;
-  position:relative;overflow:hidden;
+  flex:1 0 76%;display:flex;flex-direction:column;align-items:center;gap:14px;
+  padding:calc(14px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left));
+  position:relative;isolation:isolate;
 }
-.top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
-.phase{font-family:var(--display);font-weight:900;font-size:clamp(28px,7vw,54px);
-  letter-spacing:.04em;text-transform:uppercase;line-height:1}
-.round{font-family:var(--display);font-weight:700;font-size:clamp(22px,5vw,38px);
-  letter-spacing:.03em;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
-.round small{font-size:.6em;opacity:.7;letter-spacing:.1em;margin-right:.35em}
-.clockwrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;gap:6px}
-.clock{
-  font-family:var(--display);font-weight:900;line-height:.82;
-  font-size:min(40vw,44vh);letter-spacing:-.01em;
-  font-variant-numeric:tabular-nums;
+body:not([data-phase="idle"]) .stage{flex-basis:100%}
+.stage::before{ /* Lichtschein in Phasenfarbe hinter dem Ring */
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(ellipse 90% 60% at 50% 42%, color-mix(in srgb,var(--accent) 26%,transparent), transparent 70%);
+  opacity:.55;transition:opacity .4s;
 }
-.combo{min-height:3.2em;text-align:center}
-.combo b{display:block;font-family:var(--display);font-weight:900;font-size:clamp(30px,8vw,60px);letter-spacing:.12em;line-height:1}
-.combo span{font-size:15px;opacity:.85}
-.pips{display:flex;flex-wrap:wrap;gap:5px}
-.pip{flex:1 1 14px;max-width:44px;height:8px;border:2px solid currentColor;opacity:.45}
-.pip.done{background:currentColor;opacity:1}
-.pip.now{opacity:1}
-.bar{height:6px;background:color-mix(in srgb,currentColor 22%,transparent)}
-.bar i{display:block;height:100%;width:0;background:currentColor}
-.controls{display:flex;gap:10px;align-items:stretch}
-.btn{
-  font-family:var(--display);font-weight:900;text-transform:uppercase;letter-spacing:.06em;
-  font-size:20px;padding:14px 12px;border:3px solid currentColor;line-height:1;white-space:nowrap;
+body[data-phase="idle"] .stage::before{opacity:.28}
+body.warn .stage::before{opacity:.95}
+.bar{width:100%;display:flex;justify-content:space-between;align-items:center}
+.mark{font-family:var(--display);font-weight:900;font-size:20px;letter-spacing:.2em;text-transform:uppercase}
+.mark i{font-style:normal;color:var(--accent);transition:color .3s}
+.icon{width:44px;height:44px;border-radius:50%;background:var(--panel);display:grid;place-items:center;border:1px solid var(--line)}
+.icon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.icon[aria-pressed="false"]{color:var(--mute)}
+.icon[aria-pressed="false"] .wave{display:none}
+.icon[aria-pressed="true"] .off{display:none}
+
+.ringwrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:0;width:100%}
+.ring{position:relative;width:var(--ring);height:var(--ring);flex:none;transition:width .35s,height .35s}
+.ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
+.ring circle{fill:none}
+.ring .ticks{stroke:var(--white);opacity:.22;stroke-width:1.6;stroke-dasharray:.35 3.9437}
+.ring .track{stroke:var(--white);opacity:.08;stroke-width:4.5}
+.ring .prog{stroke:var(--accent);stroke-width:4.5;stroke-dasharray:289.027;stroke-dashoffset:0;
+  filter:drop-shadow(0 0 5px color-mix(in srgb,var(--accent) 75%,transparent));
+  transition:stroke .3s,stroke-dashoffset .12s linear}
+body.paused .ring .prog{opacity:.45}
+body.warn .ring .prog{animation:pulse .5s ease-in-out infinite alternate}
+@keyframes pulse{to{opacity:.35}}
+.face{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--ring)*.02)}
+.phase{font-family:var(--display);font-weight:900;font-size:calc(var(--ring)*.075);letter-spacing:.22em;text-transform:uppercase;
+  color:var(--accent);transition:color .3s;padding-left:.22em;line-height:1}
+.clock{font-family:var(--display);font-weight:900;font-size:calc(var(--ring)*.36);line-height:.86;
+  font-variant-numeric:tabular-nums;letter-spacing:-.005em}
+.round{font-family:var(--display);font-weight:700;font-size:calc(var(--ring)*.07);letter-spacing:.16em;text-transform:uppercase;
+  color:var(--mute);line-height:1;font-variant-numeric:tabular-nums}
+.round b{color:var(--white);font-weight:900}
+.combo{min-height:58px;text-align:center}
+body[data-phase="idle"] .combo{min-height:0}
+.combo b{display:block;font-family:var(--display);font-weight:900;font-size:40px;letter-spacing:.16em;line-height:1;padding-left:.16em}
+.combo span{font-size:15px;color:var(--mute)}
+.pips{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;width:100%}
+.pip{flex:1 1 10px;max-width:34px;height:6px;border-radius:3px;background:var(--line)}
+.pip.done{background:var(--white)}
+.pip.now{background:var(--accent);box-shadow:0 0 10px color-mix(in srgb,var(--accent) 70%,transparent)}
+
+.controls{width:100%;max-width:520px;display:flex;gap:12px;align-items:center}
+.side{width:68px;height:68px;border-radius:50%;background:var(--panel);border:1px solid var(--line);display:grid;place-items:center;flex:none}
+.side svg{width:26px;height:26px;fill:currentColor}
+.main{
+  flex:1;height:72px;border-radius:36px;background:var(--accent);color:var(--black);
+  font-family:var(--display);font-weight:900;font-size:32px;letter-spacing:.14em;text-transform:uppercase;padding-left:.14em;
+  box-shadow:0 10px 34px -8px color-mix(in srgb,var(--accent) 70%,transparent);
+  transition:background-color .3s,box-shadow .3s,transform .08s;
 }
-.btn.main{flex:1;background:var(--fg);color:var(--bg);border-color:var(--fg);font-size:30px;padding:16px}
-body[data-phase="idle"] .btn.main{background:var(--red);border-color:var(--red);color:var(--canvas)}
-.btn:active{transform:translateY(2px)}
-.btn[hidden]{display:none}
+.main:active,.side:active,.icon:active{transform:scale(.96)}
+.side[hidden]{display:none}
+.summary{font-size:15px;color:var(--mute);letter-spacing:.04em;font-variant-numeric:tabular-nums}
+body:not([data-phase="idle"]) .summary{display:none}
 
 /* ---------- Einstellungen ---------- */
-.setup{padding:22px 20px 32px;display:flex;flex-direction:column;gap:22px;max-width:760px;width:100%;margin:0 auto}
+.setup{padding:8px 16px calc(36px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:16px;max-width:560px;width:100%;margin:0 auto}
 body:not([data-phase="idle"]) .setup{display:none}
-h2{font-family:var(--display);font-weight:700;font-size:15px;letter-spacing:.18em;text-transform:uppercase;opacity:.65;margin-bottom:10px}
-.presets{display:flex;flex-wrap:wrap;gap:8px}
-.chip{border:2px solid var(--line);padding:8px 12px;text-align:left;line-height:1.15}
-.chip b{display:block;font-family:var(--display);font-weight:900;font-size:20px;letter-spacing:.05em;text-transform:uppercase}
-.chip span{font-size:14px;opacity:.7;font-variant-numeric:tabular-nums}
-.chip:hover{border-color:var(--canvas)}
-.chip.on{background:var(--canvas);color:var(--ink);border-color:var(--canvas)}
-.rows{display:flex;flex-direction:column}
-.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
-.row:last-child{border-bottom:1px solid var(--line)}
-.row label,.row .lab{font-weight:500}
-.row .hint{display:block;font-size:14px;opacity:.6;font-weight:400}
-.step{display:flex;align-items:center;gap:4px}
-.step button{width:46px;height:46px;border:2px solid var(--line);font-family:var(--display);font-weight:900;font-size:26px;line-height:1}
-.step button:hover{border-color:var(--canvas)}
-.step output{min-width:78px;text-align:center;font-family:var(--display);font-weight:900;font-size:30px;font-variant-numeric:tabular-nums}
-.switch{width:64px;height:36px;border:2px solid var(--line);position:relative;flex:none}
-.switch::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;background:var(--canvas);opacity:.45;transition:left .15s}
-.switch[aria-checked="true"]{border-color:var(--canvas)}
-.switch[aria-checked="true"]::after{left:32px;opacity:1;background:var(--red)}
-.total{font-size:15px;opacity:.7}
-.key{font-size:14px;opacity:.6;line-height:1.6}
-.key b{font-family:var(--display);font-size:17px;letter-spacing:.05em;opacity:1}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
-@media (min-width:700px){.setup{padding-inline:36px}}
+h2{font-family:var(--display);font-weight:900;font-size:14px;letter-spacing:.24em;text-transform:uppercase;color:var(--mute);margin:8px 4px 10px}
+.presets{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-left:16px;margin:0 -16px;padding:0 16px 4px;scrollbar-width:none}
+.presets::-webkit-scrollbar{display:none}
+.chip{flex:none;scroll-snap-align:start;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 16px;text-align:left;line-height:1.15;min-width:118px}
+.chip b{display:block;font-family:var(--display);font-weight:900;font-size:21px;letter-spacing:.08em;text-transform:uppercase}
+.chip span{font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.chip.on{background:var(--green);border-color:var(--green);color:var(--black)}
+.chip.on span{color:rgba(6,8,7,.7)}
+.rows{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:2px 14px 2px 18px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row .lab{font-weight:600;font-size:18px}
+.row .hint{display:block;font-size:14px;color:var(--mute);font-weight:400}
+.step{display:flex;align-items:center;gap:2px}
+.step button{width:46px;height:46px;border-radius:50%;background:var(--panel2);font-family:var(--display);font-weight:900;font-size:26px;line-height:1}
+.step button:active{background:var(--green);color:var(--black)}
+.step output{min-width:76px;text-align:center;font-family:var(--display);font-weight:900;font-size:30px;font-variant-numeric:tabular-nums}
+.switch{width:60px;height:36px;border-radius:18px;background:var(--panel2);position:relative;flex:none;transition:background-color .15s}
+.switch::after{content:"";position:absolute;top:4px;left:4px;width:28px;height:28px;border-radius:50%;background:var(--white);transition:left .15s}
+.switch[aria-checked="true"]{background:var(--green)}
+.switch[aria-checked="true"]::after{left:28px}
+.key{font-size:14px;color:var(--mute);line-height:1.7;margin:0 4px}
+.key b{font-family:var(--display);font-size:17px;color:var(--white)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body data-phase="idle">
 
 <main class="stage" id="stage">
-  <div class="top">
-    <div class="phase" id="phase" aria-live="polite">Bereit</div>
-    <div class="round" id="round"></div>
+  <div class="bar">
+    <div class="mark">Box<i>timer</i></div>
+    <button class="icon" id="mute" aria-label="Ton an oder aus" aria-pressed="true">
+      <svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="wave" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
+    </button>
   </div>
-  <div class="clockwrap">
-    <div class="clock" id="clock" role="timer">3:00</div>
+
+  <div class="ringwrap">
+    <div class="ring">
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <circle class="ticks" cx="50" cy="50" r="41"/>
+        <circle class="track" cx="50" cy="50" r="46"/>
+        <circle class="prog" id="prog" cx="50" cy="50" r="46"/>
+      </svg>
+      <div class="face">
+        <div class="phase" id="phase" aria-live="polite">Bereit</div>
+        <div class="clock" id="clock" role="timer">3:00</div>
+        <div class="round" id="round"></div>
+      </div>
+    </div>
     <div class="combo" id="combo" aria-live="off"></div>
+    <div class="summary" id="summary"></div>
   </div>
+
   <div class="pips" id="pips" aria-hidden="true"></div>
-  <div class="bar" aria-hidden="true"><i id="bar"></i></div>
   <div class="controls">
-    <button class="btn" id="reset" hidden>Stopp</button>
-    <button class="btn main" id="main">Start</button>
-    <button class="btn" id="skip" hidden aria-label="Phase überspringen">Weiter »</button>
+    <button class="side" id="reset" hidden aria-label="Stopp und zurück"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>
+    <button class="main" id="main">Start</button>
+    <button class="side" id="skip" hidden aria-label="Phase überspringen"><svg viewBox="0 0 24 24"><path d="M5 5.5l8 6.5-8 6.5zM13 5.5l6.5 6.5L13 18.5z"/></svg></button>
   </div>
 </main>
 
@@ -146,22 +191,21 @@ h2{font-family:var(--display);font-weight:700;font-size:15px;letter-spacing:.18e
   <div>
     <h2>Zeiten</h2>
     <div class="rows" id="rows"></div>
-    <p class="total" id="total" style="margin-top:10px"></p>
   </div>
   <div>
     <h2>Extras</h2>
     <div class="rows">
       <div class="row"><span class="lab" id="l-sound">Glocke und Signale</span>
         <button class="switch" id="sw-sound" role="switch" aria-labelledby="l-sound"></button></div>
-      <div class="row"><span class="lab" id="l-combos">Kombi-Ansagen in der Runde
+      <div class="row"><span class="lab" id="l-combos">Kombi-Ansagen
         <span class="hint">Zeigt und spricht zufällige Schlagfolgen</span></span>
         <button class="switch" id="sw-combos" role="switch" aria-labelledby="l-combos"></button></div>
     </div>
-    <p class="key" style="margin-top:12px">
-      <b>1</b> Jab · <b>2</b> Cross · <b>3</b> Haken Führhand · <b>4</b> Haken Schlaghand ·
-      <b>5</b> Aufwärtshaken Führhand · <b>6</b> Aufwärtshaken Schlaghand
-    </p>
   </div>
+  <p class="key">
+    <b>1</b> Jab · <b>2</b> Cross · <b>3</b> Haken Führhand · <b>4</b> Haken Schlaghand ·
+    <b>5</b> Aufwärtshaken Führhand · <b>6</b> Aufwärtshaken Schlaghand
+  </p>
 </section>
 
 <script>
@@ -205,7 +249,10 @@ let ac = null;
 function audio(){
   if(!S.sound) return null;
   try{
-    if(!ac) ac = new (window.AudioContext||window.webkitAudioContext)();
+    if(!ac){
+      try{ if(navigator.audioSession) navigator.audioSession.type="playback"; }catch(e){} /* iPhone: auch bei Stummschalter hörbar */
+      ac = new (window.AudioContext||window.webkitAudioContext)();
+    }
     if(ac.state==="suspended") ac.resume();
   }catch(e){ ac=null; }
   return ac;
@@ -336,19 +383,22 @@ function tick(){
 setInterval(tick,100);
 
 /* ---------- Anzeige ---------- */
-const NAMES={idle:"Bereit",prep:"Mach dich bereit",work:"Runde",rest:"Pause",done:"Ende"};
+const NAMES={idle:"Bereit",prep:"Gleich geht's los",work:"Runde",rest:"Pause",done:"Ende"};
+const RING=289.027;
 function render(){
   const p=st.phase, body=document.body;
   body.dataset.phase=p;
   const left = active()? Math.max(0,msLeft()) : 0;
   const sec = Math.ceil(left/1000);
-  body.classList.toggle("warn", p==="work" && S.warn>0 && st.dur>S.warn && sec<=S.warn && sec>0);
+  body.classList.toggle("warn", p==="work" && !st.paused && S.warn>0 && st.dur>S.warn && sec<=S.warn && sec>0);
+  body.classList.toggle("paused", st.paused);
 
-  $("phase").textContent = st.paused ? "Angehalten" : NAMES[p];
+  $("phase").textContent = st.paused ? "Pausiert" : NAMES[p];
   const shownRound = p==="idle"||p==="prep" ? 1 : st.round;
-  $("round").innerHTML = "<small>RUNDE</small>"+shownRound+"/"+S.rounds;
+  $("round").innerHTML = p==="done" ? "<b>"+S.rounds+"</b> Runden geschafft" : "Runde <b>"+shownRound+"</b> / "+S.rounds;
   $("clock").textContent = p==="idle" ? mmss(S.work) : p==="done" ? mmss(totalSecs()) : mmss(sec);
-  $("bar").style.width = active() && st.dur ? (100*(1-left/(st.dur*1000))).toFixed(2)+"%" : (p==="done"?"100%":"0");
+  $("prog").style.strokeDashoffset = active() && st.dur ? (RING*(1-left/(st.dur*1000))).toFixed(2) : "0";
+  $("summary").textContent = S.rounds+" Runden · "+mmss(S.work)+" · Pause "+mmss(S.rest)+" · gesamt "+mmss(totalSecs());
 
   const pips=$("pips");
   if(pips.children.length!==S.rounds){
@@ -362,9 +412,8 @@ function render(){
 
   $("main").textContent = p==="idle" ? "Start" : p==="done" ? "Nochmal" : st.paused ? "Weiter" : "Pause";
   $("reset").hidden = p==="idle";
-  $("reset").textContent = p==="done" ? "Fertig" : "Stopp";
   $("skip").hidden = !active();
-  if(p==="done") $("combo").innerHTML="<span>Gesamtzeit · "+S.rounds+" Runden geschafft</span>";
+  $("mute").setAttribute("aria-pressed", String(!!S.sound));
 }
 function totalSecs(){ return S.rounds*S.work + (S.rounds-1)*S.rest; }
 
@@ -390,7 +439,7 @@ function buildSetup(){
     pr.appendChild(b);
   });
   [["sound","sw-sound"],["combos","sw-combos"]].forEach(([k,id])=>{
-    $(id).addEventListener("click",()=>{ S[k]=!S[k]; save(); if(k==="sound"&&S.sound) bell(1); refreshSetup(); });
+    $(id).addEventListener("click",()=>{ S[k]=!S[k]; save(); if(k==="sound"&&S.sound) bell(1); refreshSetup(); render(); });
   });
 }
 function refreshSetup(){
@@ -399,7 +448,6 @@ function refreshSetup(){
   PRESETS.forEach((p,i)=>$("preset-"+i).classList.toggle("on", p.rounds===S.rounds&&p.work===S.work&&p.rest===S.rest));
   $("sw-sound").setAttribute("aria-checked",String(!!S.sound));
   $("sw-combos").setAttribute("aria-checked",String(!!S.combos));
-  $("total").textContent="Gesamtdauer: "+mmss(totalSecs())+" Minuten"+(S.prep?" plus "+S.prep+" s Vorbereitung":"");
 }
 
 /* ---------- Bedienung ---------- */
@@ -409,6 +457,7 @@ $("main").addEventListener("click",()=>{
 });
 $("reset").addEventListener("click",reset);
 $("skip").addEventListener("click",skip);
+$("mute").addEventListener("click",()=>{ S.sound=!S.sound; save(); if(S.sound) bell(1); else { try{speechSynthesis.cancel();}catch(e){} } refreshSetup(); render(); });
 document.addEventListener("keydown",e=>{
   if(e.code==="Space" && e.target.tagName!=="BUTTON"){ e.preventDefault(); $("main").click(); }
 });
