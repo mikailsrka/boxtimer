@@ -1,4 +1,4 @@
-const C="boxtimer-v25";
+const C="boxtimer-v26";
 self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(["./","manifest.webmanifest","icon-180.png","icon-192.png"])));self.skipWaiting();});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n!==C).map(n=>caches.delete(n)))));self.clients.claim();});
 // Netz zuerst, damit Updates ankommen; ohne Netz aus dem Speicher.
