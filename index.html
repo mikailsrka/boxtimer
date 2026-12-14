@@ -176,6 +176,7 @@ body[data-phase="idle"] .task{display:none}
 .invite[hidden],.invite p[hidden]{display:none}
 .invite p{color:var(--mute);font-size:16px}
 .invite p b{color:var(--white)}
+.btn2[hidden]{display:none}
 .btn2{height:50px;border-radius:25px;background:var(--white);color:var(--black);font-family:var(--display);font-weight:900;font-size:19px;letter-spacing:.14em;text-transform:uppercase;padding:0 22px}
 
 .kcal{font-family:var(--display);font-weight:700;font-size:19px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);margin-left:auto;margin-right:14px;font-variant-numeric:tabular-nums}
@@ -228,6 +229,12 @@ body[data-phase="done"] .result{display:grid}
 .fld span{font-size:13px;color:var(--mute);letter-spacing:.08em;text-transform:uppercase}
 .fld3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .wbox .main{flex:none;margin-top:6px}
+.ih-img{border-radius:22px;border:1px solid var(--line)}
+.steps{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:8px}
+.steps b{font-weight:600;color:var(--white)}
+.steps li{color:var(--mute)}
+.btn2.wide{width:100%}
+.row[hidden]{display:none}
 .later{height:44px;color:var(--mute);font-size:16px;text-decoration:underline;text-underline-offset:3px}
 .fine{font-size:14px;text-align:center}
 .hello{font-family:var(--display);font-weight:900;font-size:24px;letter-spacing:.08em;text-transform:uppercase;text-align:center;line-height:1}
@@ -269,10 +276,23 @@ body[data-phase="done"] .result{display:grid}
       <button type="button" class="seg" id="w-sex-m" aria-pressed="true"><b>Mann</b></button>
       <button type="button" class="seg" id="w-sex-f" aria-pressed="false"><b>Frau</b></button>
     </div>
+    <div class="fld"><span>Deine Farbe</span><div class="dots" id="w-themes"></div></div>
     <button class="main" id="w-go" type="submit">Los geht's</button>
     <button class="later" id="w-later" type="button">Später eintragen</button>
     <p class="fine">Deine Angaben bleiben nur auf diesem Gerät.</p>
   </form>
+</div>
+
+<div class="welcome" id="iconhelp" hidden>
+  <div class="wbox">
+    <img class="ih-img" id="ih-img" alt="" width="96" height="96">
+    <h1>Symbol in deiner Farbe</h1>
+    <p>Das iPhone legt das Symbol beim Hinzufügen fest. Für eine neue Farbe legst du es einmal neu an:</p>
+    <ol class="steps" id="ih-steps"></ol>
+    <button class="btn2" id="ih-copy" type="button">Link kopieren</button>
+    <p class="fine">Name, Körperdaten und Farbe kommen mit. Die Auswertung beginnt im neuen Symbol von vorn.</p>
+    <button class="main" id="ih-close" type="button">Fertig</button>
+  </div>
 </div>
 
 <main class="stage" id="stage">
@@ -383,7 +403,8 @@ body[data-phase="done"] .result{display:grid}
   <div>
     <h2>Farbe</h2>
     <div class="rows"><div class="row"><span class="lab">Farbe der App
-        <span class="hint">Vor „Zum Home-Bildschirm“ wählen, dann hat auch das Symbol diese Farbe</span></span><span class="dots" id="themes"></span></div></div>
+        <span class="hint">Gilt sofort in der ganzen App</span></span><span class="dots" id="themes"></span></div>
+      <div class="row" id="row-icon" hidden><button class="btn2 wide" id="ih-open" type="button">Symbol in dieser Farbe holen</button></div></div>
   </div>
   <div class="invite" id="invite" hidden>
     <p id="install"><b>Als App aufs Handy:</b> in Safari auf Teilen tippen, dann „Zum Home-Bildschirm“. Kostenlos, ohne Werbung, läuft auch ohne Internet.</p>
@@ -403,7 +424,7 @@ const DEFAULTS = {rounds:6, work:180, rest:60, prep:10, warn:10, comboEvery:10, 
 let S = Object.assign({}, DEFAULTS);
 let hadTheme=false;
 try { const saved=JSON.parse(localStorage.getItem(KEY) || "{}"); hadTheme=!!(saved && saved.theme); Object.assign(S, saved); } catch(e){}
-function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} if(typeof syncHash==="function") syncHash(); }
 
 const FIELDS = [
   {k:"rounds", label:"Runden", min:1, max:30, step:1, fmt:v=>String(v)},
@@ -435,8 +456,15 @@ function applyTheme(){
      so bekommt das Symbol die gewählte Farbe, und die App startet gleich in dieser Farbe. */
   const ic=document.querySelector('link[rel="apple-touch-icon"]');
   if(ic) ic.setAttribute("href", k==="green" ? "icon-180.png" : "icon-180-"+k+".png");
-  try{ history.replaceState(null, "", "#"+k); }catch(e){}
+  syncHash();
 }
+/* Farbe und Profil stehen in der Adresse (#farbe.alter.kg.cm.geschlecht.name). Beim Hinzufügen zum
+   Home-Bildschirm übernimmt das iPhone diese Adresse, so startet das neue Symbol ohne neue Eingabe. */
+function hashNow(){
+  const k=THEMES[S.theme] ? S.theme : "green";
+  return "#"+k+(S.onboarded ? "."+[S.age,S.kg,S.cm,S.sex==="f"?"f":"m",encodeURIComponent(nm())].join(".") : "");
+}
+function syncHash(){ try{ history.replaceState(null, "", hashNow()); }catch(e){} }
 function metNow(){ const k=KINDS[S.kind]||KINDS.sparring; return k.mets[S.met]!=null ? k.mets[S.met] : k.mets[1]; }
 function bmr(){ return 10*S.kg + 6.25*S.cm - 5*S.age + (S.sex==="f" ? -161 : 5); }
 function kcalFor(workMs, restMs){ return (metNow()*workMs + 2*restMs)/3.6e6 * bmr()/24; }
@@ -876,6 +904,12 @@ function welcome(){
   const setSex=k=>{ sex=k; $("w-sex-m").setAttribute("aria-pressed",String(k==="m")); $("w-sex-f").setAttribute("aria-pressed",String(k==="f")); };
   $("w-name").value=nm(); $("w-age").value=S.age; $("w-kg").value=S.kg; $("w-cm").value=S.cm; setSex(sex);
   $("w-sex-m").addEventListener("click",()=>setSex("m")); $("w-sex-f").addEventListener("click",()=>setSex("f"));
+  Object.keys(THEMES).forEach(k=>{
+    const b=document.createElement("button"); b.type="button"; b.className="dot"; b.id="w-theme-"+k; b.style.setProperty("--c",THEMES[k][1]);
+    b.setAttribute("aria-label","Farbe "+THEMES[k][0]); b.setAttribute("aria-pressed",String(S.theme===k));
+    b.addEventListener("click",()=>{ S.theme=k; applyTheme(); Object.keys(THEMES).forEach(x=>$("w-theme-"+x).setAttribute("aria-pressed",String(x===k))); });
+    $("w-themes").appendChild(b);
+  });
   const num=(id,min,max,def)=>{ const v=Math.round(parseFloat($(id).value)); return isFinite(v) ? Math.min(max,Math.max(min,v)) : def; };
   const close=keep=>{
     if(keep){ S.name=$("w-name").value.trim().slice(0,20); S.age=num("w-age",12,90,S.age); S.kg=num("w-kg",40,160,S.kg); S.cm=num("w-cm",140,215,S.cm); S.sex=sex; }
@@ -884,6 +918,27 @@ function welcome(){
   $("wform").addEventListener("submit",e=>{ e.preventDefault(); audio(); close(true); });
   $("w-later").addEventListener("click",()=>close(false));
   W.hidden=false;
+}
+
+/* ---------- Anleitung: Symbol in neuer Farbe ---------- */
+function iconGuide(live, standalone){
+  $("row-icon").hidden=!live;
+  const url=()=>location.origin+location.pathname+hashNow();
+  $("ih-open").addEventListener("click",()=>{
+    const k=THEMES[S.theme] ? S.theme : "green";
+    $("ih-img").src = k==="green" ? "icon-180.png" : "icon-180-"+k+".png";
+    const steps = standalone
+      ? ["Tippe unten auf <b>Link kopieren</b>.","Öffne <b>Safari</b> und füge den Link in die Adresszeile ein.","Tippe auf <b>Teilen</b>, dann auf <b>Zum Home-Bildschirm</b> und <b>Hinzufügen</b>.","Lösche danach das alte Symbol."]
+      : ["Tippe auf <b>Fertig</b> und dann in Safari auf <b>Teilen</b>.","Wähle <b>Zum Home-Bildschirm</b> und tippe auf <b>Hinzufügen</b>.","Lösche das alte Symbol, falls du schon eins hast."];
+    $("ih-steps").innerHTML=steps.map(t=>"<li>"+t+"</li>").join("");
+    $("ih-copy").hidden=!standalone; $("ih-copy").textContent="Link kopieren";
+    $("iconhelp").hidden=false;
+  });
+  $("ih-copy").addEventListener("click",async()=>{
+    try{ await navigator.clipboard.writeText(url()); $("ih-copy").textContent="Link kopiert"; }
+    catch(e){ $("ih-copy").textContent="Kopieren nicht möglich"; }
+  });
+  $("ih-close").addEventListener("click",()=>{ $("iconhelp").hidden=true; });
 }
 
 /* ---------- Bedienung ---------- */
@@ -902,13 +957,21 @@ if("serviceWorker" in navigator){ navigator.serviceWorker.register("sw.js").catc
 
 /* ---------- Start, Stand über Aktualisierungen behalten ---------- */
 function boot(data){
-  const fromLink=location.hash.slice(1);
-  if(!hadTheme && THEMES[fromLink]){ S.theme=fromLink; save(); }
+  const link=location.hash.slice(1).split(".");
+  if(!hadTheme && THEMES[link[0]]) S.theme=link[0];
+  if(!S.onboarded && link.length>=6){
+    const n=(v,min,max,def)=>{ v=parseInt(v,10); return isFinite(v) ? Math.min(max,Math.max(min,v)) : def; };
+    S.age=n(link[1],12,90,S.age); S.kg=n(link[2],40,160,S.kg); S.cm=n(link[3],140,215,S.cm); S.sex=link[4]==="f"?"f":"m";
+    try{ S.name=decodeURIComponent(link.slice(5).join(".")).slice(0,20); }catch(e){}
+    S.onboarded=true;
+  }
+  save();
   applyTheme(); buildSetup(); refreshSetup(); welcome();
   setTimeout(()=>document.body.classList.remove("intro"),1300);
   const live=/github\.io$/.test(location.hostname);
   const standalone=!!navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
   $("invite").hidden=!live; $("install").hidden=standalone;
+  iconGuide(live, standalone);
   $("share").addEventListener("click",async()=>{
     const url=location.origin+location.pathname, b=$("share");
     try{ if(navigator.share){ await navigator.share({title:"Boxtimer", text:"Rundentimer fürs Boxen, kostenlos und ohne Werbung", url}); return; } }catch(e){ if(e && e.name==="AbortError") return; }
