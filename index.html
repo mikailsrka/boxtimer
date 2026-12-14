@@ -209,6 +209,31 @@ body[data-phase="done"] .result{display:grid}
 .by{text-align:center;font-family:var(--display);font-weight:700;font-size:14px;letter-spacing:.3em;text-transform:uppercase;color:var(--mute);padding:18px 0 4px}
 .by b{font-weight:900;color:var(--green);letter-spacing:.3em}
 
+/* ---------- Begrüßung und Profil ---------- */
+.txt{background:var(--panel2);border:1px solid var(--line);border-radius:14px;height:50px;padding:0 14px;color:var(--white);
+  font:600 18px var(--body);width:100%;min-width:0;-webkit-user-select:text;user-select:text;appearance:none;-moz-appearance:textfield}
+.txt::-webkit-outer-spin-button,.txt::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.txt:focus{outline:none;border-color:var(--green)}
+.txt.short{width:170px;text-align:right}
+#rows-kcal .row:first-child{border-top:1px solid var(--line)}
+.welcome{position:fixed;inset:0;z-index:20;background:radial-gradient(ellipse 90% 50% at 50% 0%, color-mix(in srgb,var(--green) 22%,transparent), transparent 70%),var(--black);overflow-y:auto;
+  padding:calc(28px + env(safe-area-inset-top)) 22px calc(28px + env(safe-area-inset-bottom));display:flex}
+.welcome[hidden]{display:none}
+.wbox{margin:auto;width:100%;max-width:420px;display:flex;flex-direction:column;gap:14px}
+.wlogo{width:64px;height:78px}
+.wlogo .gl{fill:var(--green)}
+.wbox h1{font-family:var(--display);font-weight:900;font-size:44px;line-height:.95;letter-spacing:.03em;text-transform:uppercase;text-wrap:balance}
+.wbox p{color:var(--mute);text-wrap:pretty}
+.fld{display:flex;flex-direction:column;gap:6px;min-width:0}
+.fld span{font-size:13px;color:var(--mute);letter-spacing:.08em;text-transform:uppercase}
+.fld3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.wbox .main{flex:none;margin-top:6px}
+.later{height:44px;color:var(--mute);font-size:16px;text-decoration:underline;text-underline-offset:3px}
+.fine{font-size:14px;text-align:center}
+.hello{font-family:var(--display);font-weight:900;font-size:24px;letter-spacing:.08em;text-transform:uppercase;text-align:center;line-height:1}
+.hello b{color:var(--green);font-weight:900}
+.hello:empty,body:not([data-phase="idle"]) .hello{display:none}
+
 /* ---------- Querformat: Ring links, Bedienung rechts ---------- */
 @media (orientation:landscape) and (max-height:540px){
   body,body:not([data-phase="idle"]){--ring:min(60vh,40vw)}
@@ -223,6 +248,32 @@ body[data-phase="done"] .result{display:grid}
 </style>
 </head>
 <body data-phase="idle" class="intro">
+
+<div class="welcome" id="welcome" hidden>
+  <form class="wbox" id="wform" novalidate>
+    <svg class="wlogo" viewBox="12 4 76 92" aria-hidden="true"><g transform="translate(50 52) rotate(-18) translate(-50 -50)">
+      <path class="gl" d="M30 22 C30 10 44 6 58 8 C76 10 84 24 82 42 C81 54 74 62 66 66 L66 72 L36 72 L36 64 C30 58 28 48 29 38 Z"/>
+      <path class="gl" d="M30 34 C20 34 15 42 18 51 C20 58 28 60 36 58 L40 44 Z"/>
+      <path d="M39 40 C37 50 38 56 43 60" fill="none" stroke="#060807" stroke-width="2.6" stroke-linecap="round"/>
+      <rect x="33" y="72" width="36" height="17" rx="4" fill="#f3f6f2"/><rect x="33" y="76.5" width="36" height="3" fill="#060807"/>
+    </g></svg>
+    <h1>Willkommen im Ring</h1>
+    <p>Sag kurz, wer du bist. Damit spricht dich die App mit Namen an und rechnet deine Kalorien passend aus.</p>
+    <label class="fld"><span>Dein Name</span><input class="txt" id="w-name" type="text" maxlength="20" autocomplete="given-name" autocapitalize="words" enterkeyhint="next"></label>
+    <div class="fld3">
+      <label class="fld"><span>Alter</span><input class="txt" id="w-age" type="number" inputmode="numeric" min="12" max="90"></label>
+      <label class="fld"><span>Gewicht kg</span><input class="txt" id="w-kg" type="number" inputmode="numeric" min="40" max="160"></label>
+      <label class="fld"><span>Größe cm</span><input class="txt" id="w-cm" type="number" inputmode="numeric" min="140" max="215"></label>
+    </div>
+    <div class="segs two" id="w-sexes">
+      <button type="button" class="seg" id="w-sex-m" aria-pressed="true"><b>Mann</b></button>
+      <button type="button" class="seg" id="w-sex-f" aria-pressed="false"><b>Frau</b></button>
+    </div>
+    <button class="main" id="w-go" type="submit">Los geht's</button>
+    <button class="later" id="w-later" type="button">Später eintragen</button>
+    <p class="fine">Deine Angaben bleiben nur auf diesem Gerät.</p>
+  </form>
+</div>
 
 <main class="stage" id="stage">
   <div class="flash" id="flash" aria-hidden="true"></div>
@@ -262,6 +313,7 @@ body[data-phase="done"] .result{display:grid}
       <div><b id="r-kcal">0</b><span>kcal</span></div>
     </div>
     <div class="combo" id="combo" aria-live="off"></div>
+    <div class="hello" id="hello"></div>
     <div class="summary" id="summary"></div>
   </div>
 
@@ -305,8 +357,9 @@ body[data-phase="done"] .result{display:grid}
     </p>
   </div>
   <div>
-    <h2>Kalorien</h2>
+    <h2 id="h-profile">Profil und Kalorien</h2>
     <div class="rows">
+      <div class="row"><label class="lab" for="name">Name</label><input class="txt short" id="name" type="text" maxlength="20" autocomplete="given-name" autocapitalize="words" enterkeyhint="done"></div>
       <div id="rows-kcal"></div>
       <div class="row segrow"><div class="segs two" id="sexes"></div></div>
       <div class="row segrow"><span class="seglab">Trainingsart</span><div class="segs two" id="kinds"></div></div>
@@ -315,7 +368,7 @@ body[data-phase="done"] .result{display:grid}
     <p class="key" style="margin-top:8px">Schätzung aus Körperdaten, Trainingsart, Härte und Zeit. Alle Trainings eines Tages zählen zusammen.</p>
   </div>
   <div>
-    <h2>Auswertung</h2>
+    <h2 id="h-stats">Auswertung</h2>
     <div class="stats">
       <div class="stat"><b id="st-kcal">0</b><span>kcal heute</span></div>
       <div class="stat"><b id="st-rounds">0</b><span>Runden heute</span></div>
@@ -346,7 +399,7 @@ const $ = id => document.getElementById(id);
 const KEY = "boxtimer.settings.v1";
 
 /* ---------- Einstellungen ---------- */
-const DEFAULTS = {rounds:6, work:180, rest:60, prep:10, warn:10, comboEvery:10, sound:true, combos:false, voice:true, tasks:false, theme:"green", custom:null, kg:75, cm:178, age:25, sex:"m", met:1, kind:"sparring"};
+const DEFAULTS = {rounds:6, work:180, rest:60, prep:10, warn:10, comboEvery:10, sound:true, combos:false, voice:true, tasks:false, theme:"green", custom:null, kg:75, cm:178, age:25, sex:"m", met:1, kind:"sparring", name:"", onboarded:false};
 let S = Object.assign({}, DEFAULTS);
 let hadTheme=false;
 try { const saved=JSON.parse(localStorage.getItem(KEY) || "{}"); hadTheme=!!(saved && saved.theme); Object.assign(S, saved); } catch(e){}
@@ -549,6 +602,20 @@ function coach(text, delay){
 function primeVoice(){ /* iPhone erlaubt Sprache erst nach einem Tipper */
   try{ const u=new SpeechSynthesisUtterance(" "); u.volume=0; speechSynthesis.speak(u); }catch(e){}
 }
+/* ---------- Persönlich ---------- */
+function nm(){ return (S.name||"").trim().slice(0,20); }
+function poss(){ const n=nm(); return n ? n+(/[sßxz]$/i.test(n) ? "’ " : "s ") : ""; }
+function personalize(){
+  const n=nm(), h=new Date().getHours();
+  const hello=$("hello"); hello.textContent="";
+  if(n){
+    hello.append(h<11 ? "Guten Morgen, " : h<18 ? "Bereit, " : "Guten Abend, ");
+    const b=document.createElement("b"); b.textContent=n; hello.append(b, h>=11&&h<18 ? "?" : "");
+  }
+  $("h-profile").textContent = n ? poss()+"Profil und Kalorien" : "Profil und Kalorien";
+  $("h-stats").textContent = n ? poss()+"Auswertung" : "Auswertung";
+  if(document.activeElement!==$("name")) $("name").value=n;
+}
 function flash(){ const f=$("flash"); f.classList.remove("go"); void f.offsetWidth; f.classList.add("go"); }
 function pop(){ const c=$("clock"); c.classList.remove("pop"); void c.offsetWidth; c.classList.add("pop"); }
 function taskFor(round){
@@ -578,12 +645,12 @@ function enter(phase, round, at){
   document.body.dataset.phase=phase; document.body.classList.remove("warn");
   if(phase!=="prep") flash();
   const T=$("task");
-  if(phase==="prep"){ T.textContent = S.tasks ? "Runde 1: "+taskFor(1) : ""; }
+  if(phase==="prep"){ T.textContent = S.tasks ? "Runde 1: "+taskFor(1) : ""; if(S.prep>=5) coach("Mach dich bereit"+(nm()?", "+nm():""), 300); }
   if(phase==="work"){
     bell(1); st.comboAt = at + S.comboEvery*1000;
     const task = S.tasks ? taskFor(round) : "";
     T.textContent = task;
-    coach((round>=S.rounds && S.rounds>1 ? "Letzte Runde" : "Runde "+round)+(task ? ". "+task.replace(/[–:]/g,",") : ""));
+    coach((round>=S.rounds && S.rounds>1 ? "Letzte Runde"+(nm()?", "+nm():"") : "Runde "+round)+(task ? ". "+task.replace(/[–:]/g,",") : ""));
   }
   if(phase==="rest"){
     bell(3);
@@ -595,8 +662,8 @@ function enter(phase, round, at){
     $("r-rounds").textContent=S.rounds; $("r-time").textContent=mmss(Math.round(st.worked/1000));
     $("r-kcal").textContent=Math.round(kcalFor(st.worked, st.rested));
     const s=stats();
-    T.textContent = "Heute gesamt: ca. "+s.kcalToday+" kcal · "+s.roundsToday+(s.roundsToday===1?" Runde":" Runden");
-    coach("Geschafft. Starkes Training.", 1600);
+    T.textContent = (nm() ? "Stark, "+nm()+". " : "")+"Heute gesamt: ca. "+s.kcalToday+" kcal · "+s.roundsToday+(s.roundsToday===1?" Runde":" Runden");
+    coach("Geschafft"+(nm()?", "+nm():"")+". Starkes Training.", 1600);
   }
 }
 function advance(at){
@@ -785,6 +852,7 @@ function refreshSetup(){
   $("row-comboEvery").style.display = S.combos ? "" : "none";
   buildPresets();
   SWITCHES.forEach(([k,id])=>$(id).setAttribute("aria-checked",String(!!S[k])));
+  personalize();
   const s=stats();
   $("st-kcal").textContent=s.kcalToday; $("st-rounds").textContent=s.roundsToday; $("st-week").textContent=s.weekN; $("st-streak").textContent=s.streak;
   const max=Math.max(1,...s.week.map(x=>x.kcal)), DAYS=["Mo","Di","Mi","Do","Fr","Sa","So"];
@@ -797,6 +865,25 @@ function refreshSetup(){
   Object.keys(KINDS).forEach(k=>$("kind-"+k).setAttribute("aria-pressed",String(S.kind===k)));
   LEVELS.forEach((n,i)=>$("met-"+i).setAttribute("aria-pressed",String(S.met===i)));
   $("key").style.display = S.combos ? "" : "none";
+}
+
+/* ---------- Begrüßung beim ersten Öffnen ---------- */
+function welcome(){
+  $("name").addEventListener("input",e=>{ S.name=e.target.value.trim().slice(0,20); save(); personalize(); });
+  $("name").addEventListener("keydown",e=>{ if(e.key==="Enter") e.target.blur(); });
+  if(S.onboarded) return;
+  const W=$("welcome"); let sex=S.sex==="f"?"f":"m";
+  const setSex=k=>{ sex=k; $("w-sex-m").setAttribute("aria-pressed",String(k==="m")); $("w-sex-f").setAttribute("aria-pressed",String(k==="f")); };
+  $("w-name").value=nm(); $("w-age").value=S.age; $("w-kg").value=S.kg; $("w-cm").value=S.cm; setSex(sex);
+  $("w-sex-m").addEventListener("click",()=>setSex("m")); $("w-sex-f").addEventListener("click",()=>setSex("f"));
+  const num=(id,min,max,def)=>{ const v=Math.round(parseFloat($(id).value)); return isFinite(v) ? Math.min(max,Math.max(min,v)) : def; };
+  const close=keep=>{
+    if(keep){ S.name=$("w-name").value.trim().slice(0,20); S.age=num("w-age",12,90,S.age); S.kg=num("w-kg",40,160,S.kg); S.cm=num("w-cm",140,215,S.cm); S.sex=sex; }
+    S.onboarded=true; save(); W.hidden=true; refreshSetup(); render();
+  };
+  $("wform").addEventListener("submit",e=>{ e.preventDefault(); audio(); close(true); });
+  $("w-later").addEventListener("click",()=>close(false));
+  W.hidden=false;
 }
 
 /* ---------- Bedienung ---------- */
@@ -817,7 +904,7 @@ if("serviceWorker" in navigator){ navigator.serviceWorker.register("sw.js").catc
 function boot(data){
   const fromLink=location.hash.slice(1);
   if(!hadTheme && THEMES[fromLink]){ S.theme=fromLink; save(); }
-  applyTheme(); buildSetup(); refreshSetup();
+  applyTheme(); buildSetup(); refreshSetup(); welcome();
   setTimeout(()=>document.body.classList.remove("intro"),1300);
   const live=/github\.io$/.test(location.hostname);
   const standalone=!!navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
