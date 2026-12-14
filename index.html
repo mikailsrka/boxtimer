@@ -329,7 +329,8 @@ body[data-phase="done"] .result{display:grid}
   </div>
   <div>
     <h2>Farbe</h2>
-    <div class="rows"><div class="row"><span class="lab">Farbe der App</span><span class="dots" id="themes"></span></div></div>
+    <div class="rows"><div class="row"><span class="lab">Farbe der App
+        <span class="hint">Vor „Zum Home-Bildschirm“ wählen, dann hat auch das Symbol diese Farbe</span></span><span class="dots" id="themes"></span></div></div>
   </div>
   <div class="invite" id="invite" hidden>
     <p id="install"><b>Als App aufs Handy:</b> in Safari auf Teilen tippen, dann „Zum Home-Bildschirm“. Kostenlos, ohne Werbung, läuft auch ohne Internet.</p>
@@ -347,7 +348,8 @@ const KEY = "boxtimer.settings.v1";
 /* ---------- Einstellungen ---------- */
 const DEFAULTS = {rounds:6, work:180, rest:60, prep:10, warn:10, comboEvery:10, sound:true, combos:false, voice:true, tasks:false, theme:"green", custom:null, kg:75, cm:178, age:25, sex:"m", met:1, kind:"sparring"};
 let S = Object.assign({}, DEFAULTS);
-try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch(e){}
+let hadTheme=false;
+try { const saved=JSON.parse(localStorage.getItem(KEY) || "{}"); hadTheme=!!(saved && saved.theme); Object.assign(S, saved); } catch(e){}
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
 
 const FIELDS = [
@@ -373,7 +375,15 @@ const KINDS = {
 };
 const LEVELS = ["Locker","Mittel","Hart"];
 const THEMES = {green:["Grün","#25e36e"], blue:["Blau","#2f9bff"], violet:["Violett","#a877ff"], pink:["Pink","#ff5fb0"]};
-function applyTheme(){ document.documentElement.style.setProperty("--green", (THEMES[S.theme]||THEMES.green)[1]); }
+function applyTheme(){
+  const k=THEMES[S.theme] ? S.theme : "green";
+  document.documentElement.style.setProperty("--green", THEMES[k][1]);
+  /* Das iPhone übernimmt beim Hinzufügen zum Home-Bildschirm das Symbol und die Adresse von jetzt:
+     so bekommt das Symbol die gewählte Farbe, und die App startet gleich in dieser Farbe. */
+  const ic=document.querySelector('link[rel="apple-touch-icon"]');
+  if(ic) ic.setAttribute("href", k==="green" ? "icon-180.png" : "icon-180-"+k+".png");
+  try{ history.replaceState(null, "", "#"+k); }catch(e){}
+}
 function metNow(){ const k=KINDS[S.kind]||KINDS.sparring; return k.mets[S.met]!=null ? k.mets[S.met] : k.mets[1]; }
 function bmr(){ return 10*S.kg + 6.25*S.cm - 5*S.age + (S.sex==="f" ? -161 : 5); }
 function kcalFor(workMs, restMs){ return (metNow()*workMs + 2*restMs)/3.6e6 * bmr()/24; }
@@ -805,6 +815,8 @@ if("serviceWorker" in navigator){ navigator.serviceWorker.register("sw.js").catc
 
 /* ---------- Start, Stand über Aktualisierungen behalten ---------- */
 function boot(data){
+  const fromLink=location.hash.slice(1);
+  if(!hadTheme && THEMES[fromLink]){ S.theme=fromLink; save(); }
   applyTheme(); buildSetup(); refreshSetup();
   setTimeout(()=>document.body.classList.remove("intro"),1300);
   const live=/github\.io$/.test(location.hostname);
