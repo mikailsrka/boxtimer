@@ -9,10 +9,12 @@
 <meta name="apple-mobile-web-app-title" content="Boxtimer">
 <meta name="theme-color" content="#060807">
 <meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; media-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>Boxtimer</title>
-<meta name="claude:search" content="Ein Rundentimer fürs Boxtraining mit Glocke, Pausen, Vorbereitungszeit und Vorwarnung vor Rundenende. Man stellt Runden, Rundenzeit und Pause ein oder wählt eine Vorlage wie Profi, Amateur oder Tabata und startet den Timer. Schwarze Oberfläche mit großem Ring, der in der Runde grün, bei der Vorwarnung gelb und in der Pause rot leuchtet; dazu Sprachansage, Rundenaufgaben, Kombi-Ansagen und eine Trainingsstatistik. Auch Intervalltimer, Round Timer, Boxing Timer, HIIT-Timer.">
+<meta name="claude:search" content="Ein Rundentimer fürs Boxtraining mit Glocke, Pausen, Vorbereitungszeit und Vorwarnung vor Rundenende. Man stellt Runden, Rundenzeit und Pause ein oder wählt eine Vorlage wie Profi, Amateur oder Sparring und startet den Timer. Schwarze Oberfläche mit großem Ring, der in der Runde grün, bei der Vorwarnung gelb und in der Pause rot leuchtet; dazu Sprachansage, Rundenaufgaben, Kombi-Ansagen und eine Trainingsstatistik. Auch Intervalltimer, Round Timer, Boxing Timer, HIIT-Timer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Barlow+Semi+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -159,7 +161,7 @@ body[data-phase="idle"] .task{display:none}
 .dock{width:100%;display:flex;flex-direction:column;align-items:center;gap:14px}
 
 /* ---------- Statistik, Farben, Teilen ---------- */
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .stat{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px 8px 12px;text-align:center}
 .stat b{display:block;font-family:var(--display);font-weight:900;font-size:40px;line-height:1;font-variant-numeric:tabular-nums}
 .stat:first-child b{color:var(--green)}
@@ -173,6 +175,16 @@ body[data-phase="idle"] .task{display:none}
 .invite p{color:var(--mute);font-size:16px}
 .invite p b{color:var(--white)}
 .btn2{height:50px;border-radius:25px;background:var(--white);color:var(--black);font-family:var(--display);font-weight:900;font-size:19px;letter-spacing:.14em;text-transform:uppercase;padding:0 22px}
+
+.kcal{font-family:var(--display);font-weight:700;font-size:19px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);margin-left:auto;margin-right:14px;font-variant-numeric:tabular-nums}
+#rows-kcal .row{border-top:0}
+.segrow{padding:10px 0 14px}
+.segs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:100%}
+.seg{background:var(--panel2);border-radius:14px;padding:10px 6px;text-align:center;line-height:1.15}
+.seg b{display:block;font-family:var(--display);font-weight:900;font-size:20px;letter-spacing:.08em;text-transform:uppercase}
+.seg span{font-size:13px;color:var(--mute)}
+.seg[aria-pressed="true"]{background:var(--green);color:var(--black)}
+.seg[aria-pressed="true"] span{color:rgba(6,8,7,.7)}
 
 /* ---------- Querformat: Ring links, Bedienung rechts ---------- */
 @media (orientation:landscape) and (max-height:540px){
@@ -193,6 +205,7 @@ body[data-phase="idle"] .task{display:none}
   <div class="flash" id="flash" aria-hidden="true"></div>
   <div class="bar">
     <div class="mark">Box<i>timer</i></div>
+    <div class="kcal" id="kcal"></div>
     <button class="icon" id="mute" aria-label="Ton an oder aus" aria-pressed="true">
       <svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="wave" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
     </button>
@@ -230,7 +243,8 @@ body[data-phase="idle"] .task{display:none}
   <div>
     <h2>Dein Training</h2>
     <div class="stats">
-      <div class="stat"><b id="st-week">0</b><span>diese Woche</span></div>
+      <div class="stat"><b id="st-week">0</b><span>Einheiten diese Woche</span></div>
+      <div class="stat"><b id="st-kcal">0</b><span>kcal diese Woche</span></div>
       <div class="stat"><b id="st-rounds">0</b><span>Runden gesamt</span></div>
       <div class="stat"><b id="st-streak">0</b><span>Tage in Folge</span></div>
     </div>
@@ -242,6 +256,14 @@ body[data-phase="idle"] .task{display:none}
   <div>
     <h2>Zeiten</h2>
     <div class="rows" id="rows"></div>
+  </div>
+  <div>
+    <h2>Kalorien</h2>
+    <div class="rows">
+      <div id="rows-kcal"></div>
+      <div class="row segrow"><div class="segs" id="mets"></div></div>
+    </div>
+    <p class="key" style="margin-top:8px">Der Verbrauch ist eine Schätzung aus Gewicht, Intensität und Zeit.</p>
   </div>
   <div>
     <h2>Extras</h2>
@@ -260,7 +282,7 @@ body[data-phase="idle"] .task{display:none}
       <div class="row"><span class="lab">Farbe der Runde</span><span class="dots" id="themes"></span></div>
     </div>
   </div>
-  <p class="key">
+  <p class="key" id="key">
     <b>1</b> Jab · <b>2</b> Cross · <b>3</b> Haken Führhand · <b>4</b> Haken Schlaghand ·
     <b>5</b> Aufwärtshaken Führhand · <b>6</b> Aufwärtshaken Schlaghand
   </p>
@@ -277,7 +299,7 @@ const $ = id => document.getElementById(id);
 const KEY = "boxtimer.settings.v1";
 
 /* ---------- Einstellungen ---------- */
-const DEFAULTS = {rounds:6, work:180, rest:60, prep:10, warn:10, comboEvery:10, sound:true, combos:false, voice:true, tasks:false, theme:"green", custom:null};
+const DEFAULTS = {rounds:6, work:180, rest:60, prep:10, warn:10, comboEvery:10, sound:true, combos:false, voice:true, tasks:false, theme:"green", custom:null, kg:75, met:1};
 let S = Object.assign({}, DEFAULTS);
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch(e){}
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
@@ -288,14 +310,19 @@ const FIELDS = [
   {k:"rest", label:"Pause", min:0, max:300, step:5, fmt:mmss},
   {k:"prep", label:"Vorbereitung", hint:"Countdown vor der ersten Runde", min:0, max:60, step:5, fmt:mmss},
   {k:"warn", label:"Vorwarnung", hint:"Klopfen vor Rundenende", min:0, max:30, step:5, fmt:v=>v? v+" s":"aus"},
-  {k:"comboEvery", label:"Kombi alle", hint:"Abstand der Ansagen", min:4, max:30, step:2, fmt:v=>v+" s"}
+  {k:"comboEvery", label:"Kombi alle", hint:"Abstand der Ansagen", min:4, max:30, step:2, fmt:v=>v+" s"},
+  {k:"kg", label:"Körpergewicht", box:"rows-kcal", min:40, max:160, step:1, fmt:v=>v+" kg"}
 ];
+/* Kalorien-Schätzung über MET-Werte (Compendium of Physical Activities):
+   Sandsack 5,5 · Sparring 7,8 · Kampf im Ring 12,8. In der Pause rechnen wir mit 2,0.
+   kcal = MET × Körpergewicht in kg × Stunden */
+const METS = [{name:"Locker", hint:"Sandsack, Technik", met:5.5},{name:"Mittel", hint:"Sparring", met:7.8},{name:"Hart", hint:"Kampftempo", met:12.8}];
+function kcalFor(workMs, restMs){ return S.kg*(METS[S.met]||METS[1]).met*workMs/3.6e6 + S.kg*2*restMs/3.6e6; }
 const PRESETS = [
   {name:"Profi", rounds:12, work:180, rest:60},
   {name:"Amateur", rounds:3, work:180, rest:60},
   {name:"Sparring", rounds:6, work:180, rest:60},
-  {name:"Sandsack", rounds:8, work:120, rest:30},
-  {name:"Tabata", rounds:8, work:20, rest:10}
+  {name:"Sandsack", rounds:8, work:120, rest:30}
 ];
 const COMBOS = [[1,2],[1,1,2],[1,2,3],[1,2,3,2],[2,3,2],[1,2,5,2],[1,6,3,2],[1,2,3,6],[3,2,3],[1,2,1,2],[5,6,3],[1,3,2],[1,2,3,4],[1,4,3,2]];
 const PUNCH = {1:"Jab",2:"Cross",3:"Haken",4:"Haken",5:"Aufwärtshaken",6:"Aufwärtshaken"};
@@ -316,7 +343,7 @@ let LOG = [];
 try { LOG = JSON.parse(localStorage.getItem(LOGKEY) || "[]"); } catch(e){}
 if(!Array.isArray(LOG)) LOG = [];
 function logSession(){
-  LOG.push({t:Date.now(), r:S.rounds, s:Math.round(st.worked/1000)});
+  LOG.push({t:Date.now(), r:S.rounds, s:Math.round(st.worked/1000), k:Math.round(kcalFor(st.worked, st.rested))});
   if(LOG.length>600) LOG = LOG.slice(-600);
   try { localStorage.setItem(LOGKEY, JSON.stringify(LOG)); } catch(e){}
 }
@@ -328,13 +355,14 @@ function stats(){
   const d=new Date(now.getFullYear(),now.getMonth(),now.getDate());
   if(!days.has(dayKey(d))) d.setDate(d.getDate()-1);
   let streak=0; while(days.has(dayKey(d))){ streak++; d.setDate(d.getDate()-1); }
-  return {week:LOG.filter(e=>e.t>=monday).length, rounds:LOG.reduce((a,e)=>a+(e.r||0),0), streak};
+  const wk=LOG.filter(e=>e.t>=monday);
+  return {week:wk.length, kcal:wk.reduce((a,e)=>a+(e.k||0),0), rounds:LOG.reduce((a,e)=>a+(e.r||0),0), streak};
 }
 
 function mmss(s){ s=Math.max(0,Math.round(s)); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); }
 
 /* ---------- Zustand ---------- */
-function fresh(){ return {phase:"idle", round:0, dur:0, endAt:0, paused:false, left:0, comboAt:0, comboLeft:0, lastSec:-1, worked:0, order:[]}; }
+function fresh(){ return {phase:"idle", round:0, dur:0, endAt:0, paused:false, left:0, comboAt:0, comboLeft:0, lastSec:-1, worked:0, rested:0, order:[]}; }
 let st = fresh();
 
 /* ---------- Ton ---------- */
@@ -498,12 +526,14 @@ function enter(phase, round, at){
   if(phase==="done"){
     bell(3); wake(false); logSession(); refreshSetup();
     const s=stats();
-    T.textContent = "Diese Woche "+s.week+(s.week===1?" Einheit":" Einheiten")+" · "+s.streak+(s.streak===1?" Tag":" Tage")+" in Folge";
+    T.textContent = "Diese Woche "+s.week+(s.week===1?" Einheit":" Einheiten")+" · ca. "+s.kcal+" kcal";
     coach("Geschafft. Starkes Training.", 1600);
   }
 }
 function advance(at){
-  if(st.phase==="work") st.worked += Math.max(0, st.dur*1000 - Math.max(0, st.endAt-at));
+  const spent = Math.max(0, st.dur*1000 - Math.max(0, st.endAt-at));
+  if(st.phase==="work") st.worked += spent;
+  if(st.phase==="rest") st.rested += spent;
   if(st.phase==="prep") enter("work",1,at);
   else if(st.phase==="work"){
     if(st.round>=S.rounds) enter("done",st.round,at);
@@ -592,6 +622,8 @@ function render(){
   $("clock").classList.toggle("count", counting);
   $("clock").textContent = counting ? String(sec) : p==="idle" ? mmss(S.work) : p==="done" ? mmss(Math.round(st.worked/1000)) : mmss(sec);
   $("prog").style.strokeDashoffset = active() && st.dur ? (RING*(1-left/(st.dur*1000))).toFixed(2) : "0";
+  const run = active() ? Math.max(0, st.dur*1000 - left) : 0;
+  $("kcal").textContent = p==="idle" ? "" : "ca. "+Math.round(kcalFor(st.worked+(p==="work"?run:0), st.rested+(p==="rest"?run:0)))+" kcal";
   $("summary").textContent = S.rounds+" Runden · "+mmss(S.work)+" · Pause "+mmss(S.rest)+" · gesamt "+mmss(totalSecs());
 
   const pips=$("pips");
@@ -613,8 +645,8 @@ function totalSecs(){ return S.rounds*S.work + (S.rounds-1)*S.rest; }
 
 /* ---------- Einstellungen aufbauen ---------- */
 function buildSetup(){
-  const rows=$("rows"); rows.innerHTML="";
   FIELDS.forEach(f=>{
+    const rows=$(f.box||"rows");
     const r=document.createElement("div"); r.className="row"; r.id="row-"+f.k;
     r.innerHTML='<span class="lab">'+f.label+(f.hint?'<span class="hint">'+f.hint+'</span>':'')+'</span>'+
       '<span class="step"><button id="dec-'+f.k+'" aria-label="'+f.label+' verringern">−</button>'+
@@ -624,6 +656,12 @@ function buildSetup(){
     const bump=d=>{ S[f.k]=Math.min(f.max,Math.max(f.min,S[f.k]+d*f.step)); save(); refreshSetup(); render(); };
     r.querySelector("#dec-"+f.k).addEventListener("click",()=>bump(-1));
     r.querySelector("#inc-"+f.k).addEventListener("click",()=>bump(1));
+  });
+  METS.forEach((m,i)=>{
+    const b=document.createElement("button"); b.className="seg"; b.id="met-"+i;
+    b.innerHTML="<b>"+m.name+"</b><span>"+m.hint+"</span>";
+    b.addEventListener("click",()=>{ S.met=i; save(); refreshSetup(); });
+    $("mets").appendChild(b);
   });
   Object.keys(THEMES).forEach(k=>{
     const b=document.createElement("button"); b.className="dot"; b.id="theme-"+k; b.style.setProperty("--c",THEMES[k]);
@@ -662,7 +700,9 @@ function refreshSetup(){
   SWITCHES.forEach(([k,id])=>$(id).setAttribute("aria-checked",String(!!S[k])));
   Object.keys(THEMES).forEach(k=>$("theme-"+k).setAttribute("aria-pressed",String((S.theme||"green")===k)));
   const s=stats();
-  $("st-week").textContent=s.week; $("st-rounds").textContent=s.rounds; $("st-streak").textContent=s.streak;
+  $("st-week").textContent=s.week; $("st-kcal").textContent=s.kcal; $("st-rounds").textContent=s.rounds; $("st-streak").textContent=s.streak;
+  METS.forEach((m,i)=>$("met-"+i).setAttribute("aria-pressed",String(S.met===i)));
+  $("key").style.display = S.combos ? "" : "none";
 }
 
 /* ---------- Bedienung ---------- */
@@ -695,12 +735,12 @@ function boot(data){
   audio(); /* Aufnahmen schon beim Öffnen dekodieren, damit die erste Glocke echt klingt */
   if(data && data.phase && data.phase!=="idle" && data.phase!=="done"){
     st.phase=data.phase; st.round=data.round||1; st.dur=data.dur||0;
-    st.paused=true; st.left=data.left||0; st.comboLeft=3000; st.worked=data.worked||0;
+    st.paused=true; st.left=data.left||0; st.comboLeft=3000; st.worked=data.worked||0; st.rested=data.rested||0;
   }
   render();
 }
 const hot = window.claude && window.claude.hot;
-if(hot && hot.snapshot) hot.snapshot(()=>({phase:st.phase, round:st.round, dur:st.dur, left:Math.max(0,msLeft()), worked:st.worked}));
+if(hot && hot.snapshot) hot.snapshot(()=>({phase:st.phase, round:st.round, dur:st.dur, left:Math.max(0,msLeft()), worked:st.worked, rested:st.rested}));
 if(hot && hot.ready) hot.ready(boot); else boot((hot && hot.data) || {});
 })();
 </script>
