@@ -633,12 +633,13 @@ function clack(n){
     ns.connect(bp); bp.connect(nv); nv.connect(o); ns.start(t); ns.stop(t+.05);
   }
 }
+/* Tick: kurzer, trockener Klick für die letzten drei Sekunden jeder Phase */
 function beep(){
   const a=audio(); if(!a) return;
   const t=a.currentTime+.01, o=a.createOscillator(), v=a.createGain();
-  o.type="triangle"; o.frequency.value=880;
-  v.gain.setValueAtTime(.5,t); v.gain.exponentialRampToValueAtTime(.0001,t+.14);
-  o.connect(v); v.connect(out()); o.start(t); o.stop(t+.15);
+  o.type="square"; o.frequency.setValueAtTime(1900,t); o.frequency.exponentialRampToValueAtTime(1100,t+.03);
+  v.gain.setValueAtTime(.55,t); v.gain.exponentialRampToValueAtTime(.0001,t+.06);
+  o.connect(v); v.connect(out()); o.start(t); o.stop(t+.07);
 }
 function say(text){
   if(!S.sound) return;
@@ -702,7 +703,7 @@ function enter(phase, round, at){
   document.body.dataset.phase=phase; document.body.classList.remove("warn");
   if(phase!=="prep") flash();
   const T=$("task");
-  if(phase==="prep"){ T.textContent = S.tasks ? "Runde 1: "+taskFor(1) : ""; if(S.prep>=5) coach("Mach dich bereit"+(nm()?", "+nm():""), 300); }
+  if(phase==="prep"){ T.textContent = S.tasks ? "Runde 1: "+taskFor(1) : ""; }
   if(phase==="work"){
     bell(1); st.comboAt = at + S.comboEvery*1000;
     const task = S.tasks ? taskFor(round) : "";
@@ -785,7 +786,7 @@ function tick(){
       if(sec!==st.lastSec){
         st.lastSec=sec;
         if(st.phase==="work" && S.warn>0 && st.dur>S.warn && sec===S.warn) clack(3);
-        if((st.phase==="prep"||st.phase==="rest") && sec<=3 && sec>=1){ beep(); pop(); }
+        if(sec<=3 && sec>=1 && st.dur>3){ beep(); if(st.phase!=="work") pop(); } /* tick, tick, tick vor jeder Glocke */
       }
       if(st.phase==="work" && S.combos && now>=st.comboAt){
         if(st.endAt-now>3000) showCombo();
