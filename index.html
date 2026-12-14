@@ -14,7 +14,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>Boxtimer</title>
-<meta name="claude:search" content="Ein Rundentimer fürs Boxtraining mit Glocke, Pausen, Vorbereitungszeit und Vorwarnung vor Rundenende. Man stellt Runden, Rundenzeit und Pause ein oder wählt eine Vorlage wie Profi, Amateur oder Sparring und startet den Timer. Schwarze Oberfläche mit großem Ring, der in der Runde grün, bei der Vorwarnung gelb und in der Pause rot leuchtet; dazu Sprachansage, Rundenaufgaben, Kombi-Ansagen und eine Trainingsstatistik. Auch Intervalltimer, Round Timer, Boxing Timer, HIIT-Timer.">
+<meta name="claude:search" content="Ein Rundentimer fürs Boxtraining mit Glocke, Pausen, Vorbereitungszeit und Vorwarnung vor Rundenende. Man stellt Runden, Rundenzeit und Pause ein oder wählt die Vorlage Sparring oder Sandsack und startet den Timer. Schwarze Oberfläche mit großem Ring, der in der Runde grün, bei der Vorwarnung gelb und in der Pause rot leuchtet; dazu Sprachansage, Rundenaufgaben, Kombi-Ansagen und eine Trainingsstatistik. Auch Intervalltimer, Round Timer, Boxing Timer, HIIT-Timer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Barlow+Semi+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -127,7 +127,7 @@ body:not([data-phase="idle"]) .setup{display:none}
 h2{font-family:var(--display);font-weight:900;font-size:14px;letter-spacing:.24em;text-transform:uppercase;color:var(--mute);margin:8px 4px 10px}
 .presets{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-left:16px;margin:0 -16px;padding:0 16px 4px;scrollbar-width:none}
 .presets::-webkit-scrollbar{display:none}
-.chip{flex:none;scroll-snap-align:start;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 16px;text-align:left;line-height:1.15;min-width:118px}
+.chip{flex:1 0 auto;scroll-snap-align:start;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 16px;text-align:left;line-height:1.15;min-width:118px}
 .chip b{display:block;font-family:var(--display);font-weight:900;font-size:21px;letter-spacing:.08em;text-transform:uppercase}
 .chip span{font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
 .chip.on{background:var(--green);border-color:var(--green);color:var(--black)}
@@ -185,11 +185,24 @@ body[data-phase="done"] .result{display:grid}
 .result span{font-size:13px;color:var(--mute);letter-spacing:.08em;text-transform:uppercase}
 .result div:last-child b{color:var(--green)}
 .segs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:100%}
-.seg{background:var(--panel2);border-radius:14px;padding:10px 6px;text-align:center;line-height:1.15}
-.seg b{display:block;font-family:var(--display);font-weight:900;font-size:20px;letter-spacing:.08em;text-transform:uppercase}
-.seg span{font-size:13px;color:var(--mute)}
+.seg{background:var(--panel2);border-radius:14px;height:48px;padding:0 6px;text-align:center;line-height:1}
+.seg b{font-family:var(--display);font-weight:900;font-size:20px;letter-spacing:.1em;text-transform:uppercase}
 .seg[aria-pressed="true"]{background:var(--green);color:var(--black)}
-.seg[aria-pressed="true"] span{color:rgba(6,8,7,.7)}
+
+.weekbox{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:14px 16px 12px;margin-top:8px}
+.weekhead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+.weekhead span{font-size:13px;color:var(--mute);letter-spacing:.08em;text-transform:uppercase}
+.weekhead b{font-family:var(--display);font-weight:900;font-size:20px;letter-spacing:.06em;font-variant-numeric:tabular-nums}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;height:120px}
+.day{display:grid;grid-template-rows:16px 1fr 18px;gap:4px;justify-items:center;min-width:0}
+.day i{align-self:end;width:100%;max-width:30px;border-radius:6px 6px 2px 2px;background:var(--white);min-height:3px;opacity:.9}
+.day i[style*="height:0%"]{background:var(--line);opacity:1}
+.day .v{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+.day .d{font-size:13px;color:var(--mute);letter-spacing:.06em;text-transform:uppercase}
+.day.today i{background:var(--green)}
+.day.today .d{color:var(--white);font-weight:600}
+.by{text-align:center;font-family:var(--display);font-weight:700;font-size:14px;letter-spacing:.3em;text-transform:uppercase;color:var(--mute);padding:18px 0 4px}
+.by b{font-weight:900;color:var(--green);letter-spacing:.3em}
 
 /* ---------- Querformat: Ring links, Bedienung rechts ---------- */
 @media (orientation:landscape) and (max-height:540px){
@@ -253,10 +266,14 @@ body[data-phase="done"] .result{display:grid}
   <div>
     <h2>Dein Training</h2>
     <div class="stats">
+      <div class="stat"><b id="st-kcal">0</b><span>kcal heute</span></div>
+      <div class="stat"><b id="st-rounds">0</b><span>Runden heute</span></div>
       <div class="stat"><b id="st-week">0</b><span>Einheiten diese Woche</span></div>
-      <div class="stat"><b id="st-kcal">0</b><span>kcal diese Woche</span></div>
-      <div class="stat"><b id="st-rounds">0</b><span>Runden gesamt</span></div>
       <div class="stat"><b id="st-streak">0</b><span>Tage in Folge</span></div>
+    </div>
+    <div class="weekbox">
+      <div class="weekhead"><span>Diese Woche</span><b id="weeksum"></b></div>
+      <div class="week" id="week"></div>
     </div>
   </div>
   <div>
@@ -272,10 +289,10 @@ body[data-phase="done"] .result{display:grid}
     <div class="rows">
       <div id="rows-kcal"></div>
       <div class="row segrow"><div class="segs two" id="sexes"></div></div>
-      <div class="row segrow"><span class="seglab">Trainingsart</span><div class="segs" id="kinds"></div></div>
+      <div class="row segrow"><span class="seglab">Trainingsart</span><div class="segs two" id="kinds"></div></div>
       <div class="row segrow"><span class="seglab">Härte</span><div class="segs" id="mets"></div></div>
     </div>
-    <p class="key" style="margin-top:8px">Die Trainingsart stellt sich mit der Vorlage um. Der Verbrauch wird aus deinem Grundumsatz (Gewicht, Größe, Alter), Trainingsart, Härte und der Zeit geschätzt.</p>
+    <p class="key" style="margin-top:8px">Schätzung aus Körperdaten, Trainingsart, Härte und Zeit. Alle Trainings eines Tages werden zusammengezählt.</p>
   </div>
   <div>
     <h2>Extras</h2>
@@ -301,6 +318,7 @@ body[data-phase="done"] .result{display:grid}
     <p id="install"><b>Als App aufs Handy:</b> in Safari auf Teilen tippen, dann „Zum Home-Bildschirm“. Kostenlos, ohne Werbung, läuft auch ohne Internet.</p>
     <button class="btn2" id="share">App teilen</button>
   </div>
+  <footer class="by">Powered by <b>Mikail</b></footer>
 </section>
 
 <script>
@@ -329,21 +347,18 @@ const FIELDS = [
 /* Kalorien-Schätzung.
    1) Grundumsatz nach Mifflin-St Jeor aus Gewicht, Größe, Alter und Geschlecht (kcal pro Tag).
    2) Belastung als MET-Wert, also Vielfaches des Ruheumsatzes. Anker aus dem Compendium of Physical
-      Activities: Sandsack 5,5 · Sparring 7,8 · Kampf im Ring 12,8; die Stufen locker/hart sind davon abgeleitet.
+      Activities: Sandsack 5,5 · Sparring 7,8; die Stufen locker/hart sind davon abgeleitet.
       In der Rundenpause rechnen wir mit 2,0.
    3) kcal = MET × Grundumsatz pro Stunde × Stunden */
 const KINDS = {
   sparring:{name:"Sparring", mets:[6.0, 7.8, 10.5]},
-  bag:{name:"Sandsack", mets:[4.5, 5.5, 7.5]},
-  fight:{name:"Kampf", mets:[7.8, 10.5, 12.8]}
+  bag:{name:"Sandsack", mets:[4.5, 5.5, 7.5]}
 };
 const LEVELS = ["Locker","Mittel","Hart"];
 function metNow(){ const k=KINDS[S.kind]||KINDS.sparring; return k.mets[S.met]!=null ? k.mets[S.met] : k.mets[1]; }
 function bmr(){ return 10*S.kg + 6.25*S.cm - 5*S.age + (S.sex==="f" ? -161 : 5); }
 function kcalFor(workMs, restMs){ return (metNow()*workMs + 2*restMs)/3.6e6 * bmr()/24; }
 const PRESETS = [
-  {name:"Profi", rounds:12, work:180, rest:60, kind:"fight"},
-  {name:"Amateur", rounds:3, work:180, rest:60, kind:"fight"},
   {name:"Sparring", rounds:6, work:180, rest:60, kind:"sparring"},
   {name:"Sandsack", rounds:8, work:120, rest:30, kind:"bag"}
 ];
@@ -369,14 +384,17 @@ function logSession(){
 }
 function dayKey(d){ return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate(); }
 function stats(){
-  const now=new Date();
-  const monday=new Date(now.getFullYear(),now.getMonth(),now.getDate()-((now.getDay()+6)%7)).getTime();
-  const days=new Set(LOG.map(e=>dayKey(new Date(e.t))));
+  const now=new Date(), today=dayKey(now);
+  const mon=new Date(now.getFullYear(),now.getMonth(),now.getDate()-((now.getDay()+6)%7));
+  const byDay={};
+  LOG.forEach(e=>{ const k=dayKey(new Date(e.t)); const d=byDay[k]||(byDay[k]={k:0,r:0,n:0}); d.k+=e.k||0; d.r+=e.r||0; d.n++; });
   const d=new Date(now.getFullYear(),now.getMonth(),now.getDate());
-  if(!days.has(dayKey(d))) d.setDate(d.getDate()-1);
-  let streak=0; while(days.has(dayKey(d))){ streak++; d.setDate(d.getDate()-1); }
-  const wk=LOG.filter(e=>e.t>=monday);
-  return {week:wk.length, kcal:wk.reduce((a,e)=>a+(e.k||0),0), rounds:LOG.reduce((a,e)=>a+(e.r||0),0), streak};
+  if(!byDay[dayKey(d)]) d.setDate(d.getDate()-1);
+  let streak=0; while(byDay[dayKey(d)]){ streak++; d.setDate(d.getDate()-1); }
+  const week=[]; /* Montag bis Sonntag der laufenden Woche */
+  for(let i=0;i<7;i++){ const x=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+i), k=dayKey(x); week.push({kcal:(byDay[k]||{}).k||0, n:(byDay[k]||{}).n||0, today:k===today}); }
+  const t=byDay[today]||{k:0,r:0,n:0};
+  return {kcalToday:t.k, roundsToday:t.r, week, weekN:week.reduce((a,x)=>a+x.n,0), weekKcal:week.reduce((a,x)=>a+x.kcal,0), streak};
 }
 
 function mmss(s){ s=Math.max(0,Math.round(s)); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); }
@@ -548,7 +566,7 @@ function enter(phase, round, at){
     $("r-rounds").textContent=S.rounds; $("r-time").textContent=mmss(Math.round(st.worked/1000));
     $("r-kcal").textContent=Math.round(kcalFor(st.worked, st.rested));
     const s=stats();
-    T.textContent = "Diese Woche "+s.week+(s.week===1?" Einheit":" Einheiten")+" · ca. "+s.kcal+" kcal";
+    T.textContent = "Heute gesamt: ca. "+s.kcalToday+" kcal · "+s.roundsToday+(s.roundsToday===1?" Runde":" Runden");
     coach("Geschafft. Starkes Training.", 1600);
   }
 }
@@ -700,7 +718,7 @@ function buildSetup(){
   });
   LEVELS.forEach((name,i)=>{
     const b=document.createElement("button"); b.className="seg"; b.id="met-"+i;
-    b.innerHTML="<b>"+name+"</b><span></span>";
+    b.innerHTML="<b>"+name+"</b>";
     b.addEventListener("click",()=>{ S.met=i; save(); refreshSetup(); render(); });
     $("mets").appendChild(b);
   });
@@ -723,7 +741,7 @@ function buildPresets(){
     const b=document.createElement("button"); b.className="chip save"; b.id="preset-save";
     b.innerHTML="<b>+ Speichern</b><span>als Mein Training</span>";
     b.addEventListener("click",()=>{ S.custom={rounds:S.rounds,work:S.work,rest:S.rest,kind:S.kind}; save(); refreshSetup(); });
-    pr.insertBefore(b, pr.firstChild);
+    pr.appendChild(b);
   }
   pr.scrollLeft=x;
 }
@@ -733,12 +751,14 @@ function refreshSetup(){
   buildPresets();
   SWITCHES.forEach(([k,id])=>$(id).setAttribute("aria-checked",String(!!S[k])));
   const s=stats();
-  $("st-week").textContent=s.week; $("st-kcal").textContent=s.kcal; $("st-rounds").textContent=s.rounds; $("st-streak").textContent=s.streak;
+  $("st-kcal").textContent=s.kcalToday; $("st-rounds").textContent=s.roundsToday; $("st-week").textContent=s.weekN; $("st-streak").textContent=s.streak;
+  const max=Math.max(1,...s.week.map(x=>x.kcal)), DAYS=["Mo","Di","Mi","Do","Fr","Sa","So"];
+  $("week").innerHTML=s.week.map((x,i)=>'<div class="day'+(x.today?" today":"")+'"><span class="v">'+(x.kcal||"")+'</span><i style="height:'+(x.kcal?Math.max(6,Math.round(x.kcal/max*100)):0)+'%"></i><span class="d">'+DAYS[i]+'</span></div>').join("");
+  $("weeksum").textContent="ca. "+s.weekKcal+" kcal";
   if(!KINDS[S.kind]) S.kind="sparring";
   ["m","f"].forEach(k=>$("sex-"+k).setAttribute("aria-pressed",String((S.sex==="f"?"f":"m")===k)));
   Object.keys(KINDS).forEach(k=>$("kind-"+k).setAttribute("aria-pressed",String(S.kind===k)));
-  const HINT = S.kind==="sparring" ? ["Lockeres Sparring","Normales Sparring","Hartes Sparring"] : S.kind==="bag" ? ["Technik am Sack","Zügig am Sack","Vollgas am Sack"] : ["Kontrolliert","Kampftempo","Voller Kampf"];
-  LEVELS.forEach((n,i)=>{ const b=$("met-"+i); b.setAttribute("aria-pressed",String(S.met===i)); b.querySelector("span").textContent=HINT[i]; });
+  LEVELS.forEach((n,i)=>$("met-"+i).setAttribute("aria-pressed",String(S.met===i)));
   $("key").style.display = S.combos ? "" : "none";
 }
 
