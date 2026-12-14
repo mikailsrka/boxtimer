@@ -1,0 +1,53 @@
+# Boxtimer
+
+Rundentimer fürs Boxen als Web-App für den iPhone-Home-Bildschirm. Der Besitzer nutzt sie selbst im Sparring und zeigt sie Freunden. Er schreibt Deutsch und ist kein Entwickler: kurze, einfache Antworten, Schritt-für-Schritt-Anleitungen, keine Fachbegriffe.
+
+## Wo was liegt
+
+- Live: https://mikailsrka.github.io/boxtimer/ (GitHub Pages, Branch `gh-pages`)
+- Die ganze App steckt in `index.html` (HTML, CSS, JS in einer Datei, deutsche Oberfläche).
+- `sw.js`: Service Worker, Netz zuerst, sonst Cache. Bei jeder Änderung den Cache-Namen `boxtimer-vN` hochzählen.
+- `manifest.webmanifest`, `icon-*.png`: Home-Bildschirm. `icon-180-<farbe>.png` gibt es je Farbthema.
+- `SOUNDS.md`: Herkunft und Lizenz von Glocke und Klöppel.
+
+## Veröffentlichen
+
+Nach jeder Änderung beide Branches pushen, sonst ändert sich live nichts:
+
+    git push origin main && git push origin main:gh-pages
+
+Pages braucht danach ein bis zwei Minuten. Auf dem iPhone kommt die neue Version, wenn man die App schließt und mit Internet neu öffnet (manchmal zweimal).
+
+## Was die App kann
+
+- Runden, Rundenzeit, Pause, Vorbereitung, Vorwarnung; Vorlagen Sparring und Sandsack plus „Mein Training“
+- Echte Glocke (1× Start, 3× Ende) und Holzklöppel als eingebettete MP3 (Base64 in `SND`), Ticks in den letzten 3 Sekunden jeder Phase
+- Sprachansage über `speechSynthesis` („Runde 1“, „Letzte Runde, Name“, „Pause“, „Geschafft“), Rundenaufgaben, Kombi-Ansagen
+- Begrüßung beim ersten Öffnen: Name, Alter, Gewicht, Größe, Geschlecht, Farbe
+- Kalorien: Grundumsatz nach Mifflin-St Jeor × MET (Sparring 6,0/7,8/10,5; Sandsack 4,5/5,5/7,5; Pause 2,0) × Zeit
+- Auswertung pro Tag (kcal heute, Runden heute, Trainings der Woche, Tage in Folge) und Wochendiagramm
+- 9 Farbthemen; bei Rot/Orange/Gelb weichen Pausen- und Vorwarnfarbe aus (`THEMES`)
+- Farbe und Profil stehen im URL-Hash (`#farbe.alter.kg.cm.geschlecht.name`), damit ein neu angelegtes Home-Bildschirm-Symbol sie übernimmt
+- Speicherung nur lokal: `boxtimer.settings.v1`, `boxtimer.log.v1`
+
+## Entscheidungen des Besitzers
+
+- Keine Werbung, kein Abo, keine Anmeldung.
+- Nur Sparring und Sandsack. Profi, Amateur, Tabata und „Kampf“ wurden bewusst entfernt.
+- Härte heißt einheitlich Locker, Mittel, Hart, ohne Zusatztexte.
+- Keine Ansage vor dem Start („Mach dich bereit“ wurde entfernt).
+- Texte kurz halten; nie ein einzelnes Wort in der letzten Zeile (überall `text-wrap: balance`).
+- Farbpunkte immer in einer Reihe.
+- Fußzeile „Powered by Mikail“.
+- Lieber Geräusche als viel Gerede.
+
+## Offen
+
+- Ringsprecher-Stimme: „Round 1“ bis „Round 30“ und „Final Round“ mit ElevenLabs erzeugen und als Audiodateien einbauen (vor der Glocke abspielen, `speechSynthesis` als Ersatz behalten). Dafür fehlt noch ein ElevenLabs-API-Schlüssel des Besitzers (https://elevenlabs.io/app/settings/api-keys). Schlüssel nie in den Chat oder ins Repository.
+- Am echten iPhone ist noch nichts von Claude geprüft: Töne, Sprachansage, farbiges Symbol.
+- Glocke und Klöppel stammen aus dem MIT-lizenzierten Projekt BoxingClock ohne Herkunftsangabe der Aufnahmen. Vor einer Veröffentlichung im App Store gegen eindeutig lizenzierte Töne tauschen.
+- Idee für später: echte iPhone-App (Xcode, Apple-Entwicklerkonto), einmaliger Preis statt Abo.
+
+## Testen
+
+Mit Playwright im Handyformat prüfen, vor dem Pushen. Beim Testen zuerst die Begrüßung ausfüllen (`#w-name`, `#w-go`), sonst verdeckt sie alles. Die Seite scrollt über `window`, nicht über `body`.
