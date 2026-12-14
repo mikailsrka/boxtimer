@@ -595,33 +595,15 @@ function playBuf(k,t,g){
   const src=ac.createBufferSource(), v=ac.createGain();
   src.buffer=bufs[k]; v.gain.value=g; src.connect(v); v.connect(out()); src.start(t);
 }
-/* Ringglocke: Messingglocke mit Hammerschlag. Teiltöne einer echten Glocke
-   (Unterton, Prime, Terz, Quinte, Oktave ...), jeder leicht verstimmt doppelt, damit sie schwebt. */
-const BELL=[[.5,.22,2.6],[1,1,2.2],[1.19,.55,1.7],[1.5,.3,1.4],[2,.8,1.5],[2.51,.42,1.0],[3.01,.3,.8],[4.1,.22,.55],[5.43,.14,.4]];
-function bellOnce(t){
-  const a=ac, o=out(), f0=930;
-  const bus=a.createGain(); bus.gain.value=.2; bus.connect(o);
-  BELL.forEach(([m,g,dec])=>{
-    [-1,1].forEach(side=>{
-      const osc=a.createOscillator(), v=a.createGain();
-      osc.type="sine"; osc.frequency.value=f0*m*(1+side*.0022);
-      v.gain.setValueAtTime(.0001,t); v.gain.exponentialRampToValueAtTime(g,t+.003);
-      v.gain.exponentialRampToValueAtTime(.0001,t+dec);
-      osc.connect(v); v.connect(bus); osc.start(t); osc.stop(t+dec+.05);
-    });
-  });
-  /* Hammer trifft Metall */
-  const n=a.createBufferSource(), hp=a.createBiquadFilter(), nv=a.createGain();
-  n.buffer=noise(); hp.type="highpass"; hp.frequency.value=2800;
-  nv.gain.setValueAtTime(.7,t); nv.gain.exponentialRampToValueAtTime(.0001,t+.035);
-  n.connect(hp); hp.connect(nv); nv.connect(o); n.start(t); n.stop(t+.05);
+/* Nur echte Aufnahmen, kein künstlicher Ersatzton (kein Piep). Ist eine Aufnahme beim ersten Tipper noch
+   nicht fertig entpackt, wartet der Ton kurz darauf, statt durch einen erzeugten Ton ersetzt zu werden. */
+function whenReady(k,fn){
+  let n=0; (function go(){ if(bufs[k]) fn(); else if(++n<25) setTimeout(go,60); })();
 }
+/* Ringglocke: 1 Schlag = Runde läuft, 3 Schläge = Runde vorbei */
 function bell(n){
   const a=audio(); if(!a) return;
-  for(let i=0;i<n;i++){
-    const t=a.currentTime+.03+i*.42;
-    if(bufs.bell) playBuf("bell",t,1); else bellOnce(t);
-  }
+  whenReady("bell",()=>{ for(let i=0;i<n;i++) playBuf("bell",a.currentTime+.03+i*.42,1); });
 }
 /* Ein Holzschlag: immer derselbe Ausschnitt derselben Aufnahme (der erste Schlag), damit jeder Schlag exakt gleich klingt.
    t = Zeitpunkt auf der Audio-Uhr, also auf die Millisekunde genau und unabhängig vom 100-ms-Takt der Anzeige. */
@@ -629,35 +611,22 @@ let pend=[];
 function hit(t,g){
   const a=ac, src=a.createBufferSource(), v=a.createGain();
   src.buffer=bufs.clapper; v.gain.value=g; src.connect(v); v.connect(out());
-  src.start(t,.08,.4); /* die Aufnahme beginnt mit 0,09 s Stille, ein Schlag klingt nach 0,2 s aus */
+  src.start(Math.max(t,a.currentTime+.005),.08,.4); /* die Aufnahme beginnt mit 0,09 s Stille, ein Schlag klingt nach 0,2 s aus */
   pend.push(src); src.onended=()=>{ pend=pend.filter(x=>x!==src); };
 }
 function stopHits(){ pend.forEach(x=>{ try{ x.stop(); }catch(e){} }); pend=[]; }
-/* Holzklöppel: das trockene Klack-Klack-Klack vor Rundenende */
+/* Vorwarnung: dreimal derselbe Holzschlag, im Takt der Original-Aufnahme */
 function clack(n){
-  const a=audio(); if(!a) return; const o=out();
-  if(bufs.clapper){ for(let i=0;i<n;i++) hit(a.currentTime+.03+i*.485,1); return; } /* dreimal derselbe Schlag, im Takt der Original-Aufnahme */
-  for(let i=0;i<n;i++){
-    const t=a.currentTime+.03+i*.19;
-    const osc=a.createOscillator(), v=a.createGain();
-    osc.type="sine"; osc.frequency.setValueAtTime(1250,t); osc.frequency.exponentialRampToValueAtTime(820,t+.05);
-    v.gain.setValueAtTime(.9,t); v.gain.exponentialRampToValueAtTime(.0001,t+.075);
-    osc.connect(v); v.connect(o); osc.start(t); osc.stop(t+.09);
-    const ns=a.createBufferSource(), bp=a.createBiquadFilter(), nv=a.createGain();
-    ns.buffer=noise(); bp.type="bandpass"; bp.frequency.value=2300; bp.Q.value=2.5;
-    nv.gain.setValueAtTime(.9,t); nv.gain.exponentialRampToValueAtTime(.0001,t+.03);
-    ns.connect(bp); bp.connect(nv); nv.connect(o); ns.start(t); ns.stop(t+.05);
-  }
+  const a=audio(); if(!a) return;
+  const t0=a.currentTime+.03;
+  whenReady("clapper",()=>{ for(let i=0;i<n;i++) hit(t0+i*.485,1); });
 }
-/* Signal für die letzten drei Sekunden jeder Phase */
+/* Die letzten drei Sekunden jeder Phase: ein einzelner Holzschlag (von Mikail aus sechs Hörproben gewählt, Nr. 4).
+   inMs = in wie vielen Millisekunden die Sekunde umspringt. */
 function beep(inMs){
   const a=audio(); if(!a) return;
-  /* Von Mikail aus sechs Hörproben gewählt (Nr. 4): ein einzelner Holzschlag. inMs = in wie vielen Millisekunden die Sekunde umspringt. */
-  if(bufs.clapper){ hit(a.currentTime+Math.max(.01,(inMs||0)/1000),.9); return; }
-  const t=a.currentTime+.01, o=a.createOscillator(), v=a.createGain();
-  o.type="square"; o.frequency.setValueAtTime(1900,t); o.frequency.exponentialRampToValueAtTime(1100,t+.03);
-  v.gain.setValueAtTime(.55,t); v.gain.exponentialRampToValueAtTime(.0001,t+.06);
-  o.connect(v); v.connect(out()); o.start(t); o.stop(t+.07);
+  const t=a.currentTime+Math.max(.01,(inMs||0)/1000);
+  whenReady("clapper",()=>{ if(a.currentTime<t+.25) hit(t,.9); });
 }
 function say(text){
   if(!S.sound) return;
