@@ -99,7 +99,7 @@ body.warn .ring .prog{animation:pulse .5s ease-in-out infinite alternate}
   color:var(--mute);line-height:1;font-variant-numeric:tabular-nums}
 .round b{color:var(--white);font-weight:900}
 .combo{min-height:58px;text-align:center}
-body[data-phase="idle"] .combo{min-height:0}
+body[data-phase="idle"] .combo,body[data-phase="done"] .combo{min-height:0}
 .combo b{display:block;font-family:var(--display);font-weight:900;font-size:40px;letter-spacing:.16em;line-height:1;padding-left:.16em}
 .combo span{font-size:15px;color:var(--mute)}
 .pips{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;width:100%}
@@ -174,8 +174,16 @@ body[data-phase="idle"] .task{display:none}
 .btn2{height:50px;border-radius:25px;background:var(--white);color:var(--black);font-family:var(--display);font-weight:900;font-size:19px;letter-spacing:.14em;text-transform:uppercase;padding:0 22px}
 
 .kcal{font-family:var(--display);font-weight:700;font-size:19px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);margin-left:auto;margin-right:14px;font-variant-numeric:tabular-nums}
-#rows-kcal .row{border-top:0}
-.segrow{padding:10px 0 14px}
+#rows-kcal .row:first-child{border-top:0}
+.segrow{padding:12px 0 14px;flex-direction:column;align-items:stretch;gap:8px}
+.seglab{font-size:14px;color:var(--mute);letter-spacing:.06em;text-transform:uppercase}
+.segs.two{grid-template-columns:repeat(2,1fr)}
+.result{display:none;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;max-width:520px}
+body[data-phase="done"] .result{display:grid}
+.result div{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:12px 6px 10px;text-align:center}
+.result b{display:block;font-family:var(--display);font-weight:900;font-size:34px;line-height:1;font-variant-numeric:tabular-nums}
+.result span{font-size:13px;color:var(--mute);letter-spacing:.08em;text-transform:uppercase}
+.result div:last-child b{color:var(--green)}
 .segs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:100%}
 .seg{background:var(--panel2);border-radius:14px;padding:10px 6px;text-align:center;line-height:1.15}
 .seg b{display:block;font-family:var(--display);font-weight:900;font-size:20px;letter-spacing:.08em;text-transform:uppercase}
@@ -222,6 +230,11 @@ body[data-phase="idle"] .task{display:none}
       </div>
     </div>
     <div class="task" id="task"></div>
+    <div class="result" id="result">
+      <div><b id="r-rounds">0</b><span>Runden</span></div>
+      <div><b id="r-time">0:00</b><span>aktive Zeit</span></div>
+      <div><b id="r-kcal">0</b><span>kcal</span></div>
+    </div>
     <div class="combo" id="combo" aria-live="off"></div>
     <div class="summary" id="summary"></div>
   </div>
@@ -258,9 +271,11 @@ body[data-phase="idle"] .task{display:none}
     <h2>Kalorien</h2>
     <div class="rows">
       <div id="rows-kcal"></div>
-      <div class="row segrow"><div class="segs" id="mets"></div></div>
+      <div class="row segrow"><div class="segs two" id="sexes"></div></div>
+      <div class="row segrow"><span class="seglab">Trainingsart</span><div class="segs" id="kinds"></div></div>
+      <div class="row segrow"><span class="seglab">Härte</span><div class="segs" id="mets"></div></div>
     </div>
-    <p class="key" style="margin-top:8px">Der Verbrauch ist eine Schätzung aus Gewicht, Intensität und Zeit.</p>
+    <p class="key" style="margin-top:8px">Die Trainingsart stellt sich mit der Vorlage um. Der Verbrauch wird aus deinem Grundumsatz (Gewicht, Größe, Alter), Trainingsart, Härte und der Zeit geschätzt.</p>
   </div>
   <div>
     <h2>Extras</h2>
@@ -295,7 +310,7 @@ const $ = id => document.getElementById(id);
 const KEY = "boxtimer.settings.v1";
 
 /* ---------- Einstellungen ---------- */
-const DEFAULTS = {rounds:6, work:180, rest:60, prep:10, warn:10, comboEvery:10, sound:true, combos:false, voice:true, tasks:false, theme:"green", custom:null, kg:75, met:1};
+const DEFAULTS = {rounds:6, work:180, rest:60, prep:10, warn:10, comboEvery:10, sound:true, combos:false, voice:true, tasks:false, theme:"green", custom:null, kg:75, cm:178, age:25, sex:"m", met:1, kind:"sparring"};
 let S = Object.assign({}, DEFAULTS);
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch(e){}
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
@@ -307,23 +322,34 @@ const FIELDS = [
   {k:"prep", label:"Vorbereitung", hint:"Countdown vor der ersten Runde", min:0, max:60, step:5, fmt:mmss},
   {k:"warn", label:"Vorwarnung", hint:"Klopfen vor Rundenende", min:0, max:30, step:5, fmt:v=>v? v+" s":"aus"},
   {k:"comboEvery", label:"Kombi alle", hint:"Abstand der Ansagen", min:4, max:30, step:2, fmt:v=>v+" s"},
-  {k:"kg", label:"Körpergewicht", box:"rows-kcal", min:40, max:160, step:1, fmt:v=>v+" kg"}
+  {k:"kg", label:"Körpergewicht", box:"rows-kcal", min:40, max:160, step:1, fmt:v=>v+" kg"},
+  {k:"cm", label:"Größe", box:"rows-kcal", min:140, max:215, step:1, fmt:v=>v+" cm"},
+  {k:"age", label:"Alter", box:"rows-kcal", min:12, max:90, step:1, fmt:v=>v+" J."}
 ];
-/* Kalorien-Schätzung über MET-Werte (Compendium of Physical Activities):
-   Sandsack 5,5 · Sparring 7,8 · Kampf im Ring 12,8. In der Pause rechnen wir mit 2,0.
-   kcal = MET × Körpergewicht in kg × Stunden */
-const METS = [{name:"Locker", hint:"Sandsack, Technik", met:5.5},{name:"Mittel", hint:"Sparring", met:7.8},{name:"Hart", hint:"Kampftempo", met:12.8}];
-function kcalFor(workMs, restMs){ return S.kg*(METS[S.met]||METS[1]).met*workMs/3.6e6 + S.kg*2*restMs/3.6e6; }
+/* Kalorien-Schätzung.
+   1) Grundumsatz nach Mifflin-St Jeor aus Gewicht, Größe, Alter und Geschlecht (kcal pro Tag).
+   2) Belastung als MET-Wert, also Vielfaches des Ruheumsatzes. Anker aus dem Compendium of Physical
+      Activities: Sandsack 5,5 · Sparring 7,8 · Kampf im Ring 12,8; die Stufen locker/hart sind davon abgeleitet.
+      In der Rundenpause rechnen wir mit 2,0.
+   3) kcal = MET × Grundumsatz pro Stunde × Stunden */
+const KINDS = {
+  sparring:{name:"Sparring", mets:[6.0, 7.8, 10.5]},
+  bag:{name:"Sandsack", mets:[4.5, 5.5, 7.5]},
+  fight:{name:"Kampf", mets:[7.8, 10.5, 12.8]}
+};
+const LEVELS = ["Locker","Mittel","Hart"];
+function metNow(){ const k=KINDS[S.kind]||KINDS.sparring; return k.mets[S.met]!=null ? k.mets[S.met] : k.mets[1]; }
+function bmr(){ return 10*S.kg + 6.25*S.cm - 5*S.age + (S.sex==="f" ? -161 : 5); }
+function kcalFor(workMs, restMs){ return (metNow()*workMs + 2*restMs)/3.6e6 * bmr()/24; }
 const PRESETS = [
-  {name:"Profi", rounds:12, work:180, rest:60},
-  {name:"Amateur", rounds:3, work:180, rest:60},
-  {name:"Sparring", rounds:6, work:180, rest:60},
-  {name:"Sandsack", rounds:8, work:120, rest:30}
+  {name:"Profi", rounds:12, work:180, rest:60, kind:"fight"},
+  {name:"Amateur", rounds:3, work:180, rest:60, kind:"fight"},
+  {name:"Sparring", rounds:6, work:180, rest:60, kind:"sparring"},
+  {name:"Sandsack", rounds:8, work:120, rest:30, kind:"bag"}
 ];
 const COMBOS = [[1,2],[1,1,2],[1,2,3],[1,2,3,2],[2,3,2],[1,2,5,2],[1,6,3,2],[1,2,3,6],[3,2,3],[1,2,1,2],[5,6,3],[1,3,2],[1,2,3,4],[1,4,3,2]];
 const PUNCH = {1:"Jab",2:"Cross",3:"Haken",4:"Haken",5:"Aufwärtshaken",6:"Aufwärtshaken"};
 const NUMWORD = {1:"eins",2:"zwei",3:"drei",4:"vier",5:"fünf",6:"sechs"};
-
 const TASKS = [
   "Nur Jab – Distanz halten","Jab-Cross, danach raus","Körpertreffer einbauen","Beinarbeit: ständig in Bewegung",
   "Kontern nach dem Block","Doppel-Jab, dann Cross","Haken zu Kopf und Körper","Deckung hoch, Kopf bewegen",
@@ -519,6 +545,8 @@ function enter(phase, round, at){
   }
   if(phase==="done"){
     bell(3); wake(false); logSession(); refreshSetup();
+    $("r-rounds").textContent=S.rounds; $("r-time").textContent=mmss(Math.round(st.worked/1000));
+    $("r-kcal").textContent=Math.round(kcalFor(st.worked, st.rested));
     const s=stats();
     T.textContent = "Diese Woche "+s.week+(s.week===1?" Einheit":" Einheiten")+" · ca. "+s.kcal+" kcal";
     coach("Geschafft. Starkes Training.", 1600);
@@ -611,14 +639,15 @@ function render(){
 
   $("phase").textContent = st.paused ? "Pausiert" : NAMES[p];
   const shownRound = p==="idle"||p==="prep" ? 1 : st.round;
-  $("round").innerHTML = p==="done" ? "<b>"+S.rounds+"</b> Runden geschafft" : "Runde <b>"+shownRound+"</b> / "+S.rounds;
+  $("round").innerHTML = p==="done" ? "<b>"+S.rounds+"</b> "+(S.rounds===1?"Runde":"Runden")+" geschafft" : "Runde <b>"+shownRound+"</b> / "+S.rounds;
   const counting = active() && (p==="prep"||p==="rest") && sec<=3 && sec>0;
   $("clock").classList.toggle("count", counting);
   $("clock").textContent = counting ? String(sec) : p==="idle" ? mmss(S.work) : p==="done" ? mmss(Math.round(st.worked/1000)) : mmss(sec);
   $("prog").style.strokeDashoffset = active() && st.dur ? (RING*(1-left/(st.dur*1000))).toFixed(2) : "0";
   const run = active() ? Math.max(0, st.dur*1000 - left) : 0;
-  $("kcal").textContent = p==="idle" ? "" : "ca. "+Math.round(kcalFor(st.worked+(p==="work"?run:0), st.rested+(p==="rest"?run:0)))+" kcal";
-  $("summary").textContent = S.rounds+" Runden · "+mmss(S.work)+" · Pause "+mmss(S.rest)+" · gesamt "+mmss(totalSecs());
+  $("kcal").textContent = p==="idle"||p==="done" ? "" : "ca. "+Math.round(kcalFor(st.worked+(p==="work"?run:0), st.rested+(p==="rest"?run:0)))+" kcal";
+  $("summary").textContent = S.rounds+" × "+mmss(S.work)+" · Pause "+mmss(S.rest)+" · "+Math.round(totalSecs()/60)+" Min · ca. "+
+    Math.round(kcalFor(S.rounds*S.work*1000, (S.rounds-1)*S.rest*1000))+" kcal";
 
   const pips=$("pips");
   if(pips.children.length!==S.rounds){
@@ -648,13 +677,31 @@ function buildSetup(){
       '<button id="inc-'+f.k+'" aria-label="'+f.label+' erhöhen">+</button></span>';
     rows.appendChild(r);
     const bump=d=>{ S[f.k]=Math.min(f.max,Math.max(f.min,S[f.k]+d*f.step)); save(); refreshSetup(); render(); };
-    r.querySelector("#dec-"+f.k).addEventListener("click",()=>bump(-1));
-    r.querySelector("#inc-"+f.k).addEventListener("click",()=>bump(1));
+    [["#dec-",-1],["#inc-",1]].forEach(([sel,d])=>{
+      const btn=r.querySelector(sel+f.k); let t=0, iv=0;
+      const stop=()=>{ clearTimeout(t); clearInterval(iv); };
+      btn.addEventListener("click",()=>bump(d));
+      /* gedrückt halten zählt schnell weiter */
+      btn.addEventListener("pointerdown",()=>{ stop(); t=setTimeout(()=>{ iv=setInterval(()=>bump(d),70); },450); });
+      ["pointerup","pointerleave","pointercancel"].forEach(ev=>btn.addEventListener(ev,stop));
+    });
   });
-  METS.forEach((m,i)=>{
+  [["m","Mann"],["f","Frau"]].forEach(([k,name])=>{
+    const b=document.createElement("button"); b.className="seg"; b.id="sex-"+k;
+    b.innerHTML="<b>"+name+"</b>";
+    b.addEventListener("click",()=>{ S.sex=k; save(); refreshSetup(); render(); });
+    $("sexes").appendChild(b);
+  });
+  Object.keys(KINDS).forEach(k=>{
+    const b=document.createElement("button"); b.className="seg"; b.id="kind-"+k;
+    b.innerHTML="<b>"+KINDS[k].name+"</b>";
+    b.addEventListener("click",()=>{ S.kind=k; save(); refreshSetup(); render(); });
+    $("kinds").appendChild(b);
+  });
+  LEVELS.forEach((name,i)=>{
     const b=document.createElement("button"); b.className="seg"; b.id="met-"+i;
-    b.innerHTML="<b>"+m.name+"</b><span>"+m.hint+"</span>";
-    b.addEventListener("click",()=>{ S.met=i; save(); refreshSetup(); });
+    b.innerHTML="<b>"+name+"</b><span></span>";
+    b.addEventListener("click",()=>{ S.met=i; save(); refreshSetup(); render(); });
     $("mets").appendChild(b);
   });
   SWITCHES.forEach(([k,id])=>{
@@ -669,13 +716,13 @@ function buildPresets(){
   list.forEach((p,i)=>{
     const b=document.createElement("button"); b.className="chip"+(same(p)?" on":""); b.id="preset-"+i;
     b.innerHTML="<b>"+p.name+"</b><span>"+p.rounds+" × "+mmss(p.work)+" · Pause "+mmss(p.rest)+"</span>";
-    b.addEventListener("click",()=>{ S.rounds=p.rounds; S.work=p.work; S.rest=p.rest; save(); refreshSetup(); render(); });
+    b.addEventListener("click",()=>{ S.rounds=p.rounds; S.work=p.work; S.rest=p.rest; if(p.kind) S.kind=p.kind; save(); refreshSetup(); render(); });
     pr.appendChild(b);
   });
   if(!list.some(same)){
     const b=document.createElement("button"); b.className="chip save"; b.id="preset-save";
     b.innerHTML="<b>+ Speichern</b><span>als Mein Training</span>";
-    b.addEventListener("click",()=>{ S.custom={rounds:S.rounds,work:S.work,rest:S.rest}; save(); refreshSetup(); });
+    b.addEventListener("click",()=>{ S.custom={rounds:S.rounds,work:S.work,rest:S.rest,kind:S.kind}; save(); refreshSetup(); });
     pr.insertBefore(b, pr.firstChild);
   }
   pr.scrollLeft=x;
@@ -687,7 +734,11 @@ function refreshSetup(){
   SWITCHES.forEach(([k,id])=>$(id).setAttribute("aria-checked",String(!!S[k])));
   const s=stats();
   $("st-week").textContent=s.week; $("st-kcal").textContent=s.kcal; $("st-rounds").textContent=s.rounds; $("st-streak").textContent=s.streak;
-  METS.forEach((m,i)=>$("met-"+i).setAttribute("aria-pressed",String(S.met===i)));
+  if(!KINDS[S.kind]) S.kind="sparring";
+  ["m","f"].forEach(k=>$("sex-"+k).setAttribute("aria-pressed",String((S.sex==="f"?"f":"m")===k)));
+  Object.keys(KINDS).forEach(k=>$("kind-"+k).setAttribute("aria-pressed",String(S.kind===k)));
+  const HINT = S.kind==="sparring" ? ["Lockeres Sparring","Normales Sparring","Hartes Sparring"] : S.kind==="bag" ? ["Technik am Sack","Zügig am Sack","Vollgas am Sack"] : ["Kontrolliert","Kampftempo","Voller Kampf"];
+  LEVELS.forEach((n,i)=>{ const b=$("met-"+i); b.setAttribute("aria-pressed",String(S.met===i)); b.querySelector("span").textContent=HINT[i]; });
   $("key").style.display = S.combos ? "" : "none";
 }
 
