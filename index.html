@@ -167,6 +167,9 @@ body[data-phase="idle"] .task{display:none}
 .stat:first-child b{color:var(--green)}
 .stat span{font-size:13px;color:var(--mute);letter-spacing:.08em;text-transform:uppercase}
 .chip.save{background:none;border-style:dashed}
+.dots{display:flex;gap:12px}
+.dot{width:38px;height:38px;border-radius:50%;background:var(--c);border:4px solid var(--panel);box-shadow:0 0 0 2px transparent}
+.dot[aria-pressed="true"]{box-shadow:0 0 0 2px var(--white)}
 .invite{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:12px}
 .invite[hidden],.invite p[hidden]{display:none}
 .invite p{color:var(--mute);font-size:16px}
@@ -264,19 +267,6 @@ body[data-phase="done"] .result{display:grid}
 
 <section class="setup" id="setup">
   <div>
-    <h2>Dein Training</h2>
-    <div class="stats">
-      <div class="stat"><b id="st-kcal">0</b><span>kcal heute</span></div>
-      <div class="stat"><b id="st-rounds">0</b><span>Runden heute</span></div>
-      <div class="stat"><b id="st-week">0</b><span>Einheiten diese Woche</span></div>
-      <div class="stat"><b id="st-streak">0</b><span>Tage in Folge</span></div>
-    </div>
-    <div class="weekbox">
-      <div class="weekhead"><span>Diese Woche</span><b id="weeksum"></b></div>
-      <div class="week" id="week"></div>
-    </div>
-  </div>
-  <div>
     <h2>Vorlagen</h2>
     <div class="presets" id="presets"></div>
   </div>
@@ -285,17 +275,7 @@ body[data-phase="done"] .result{display:grid}
     <div class="rows" id="rows"></div>
   </div>
   <div>
-    <h2>Kalorien</h2>
-    <div class="rows">
-      <div id="rows-kcal"></div>
-      <div class="row segrow"><div class="segs two" id="sexes"></div></div>
-      <div class="row segrow"><span class="seglab">Trainingsart</span><div class="segs two" id="kinds"></div></div>
-      <div class="row segrow"><span class="seglab">Härte</span><div class="segs" id="mets"></div></div>
-    </div>
-    <p class="key" style="margin-top:8px">Schätzung aus Körperdaten, Trainingsart, Härte und Zeit. Alle Trainings eines Tages werden zusammengezählt.</p>
-  </div>
-  <div>
-    <h2>Extras</h2>
+    <h2>Ton und Ansagen</h2>
     <div class="rows">
       <div class="row"><span class="lab" id="l-sound">Glocke und Signale</span>
         <button class="switch" id="sw-sound" role="switch" aria-labelledby="l-sound"></button></div>
@@ -309,11 +289,38 @@ body[data-phase="done"] .result{display:grid}
         <span class="hint">Zeigt und spricht zufällige Schlagfolgen</span></span>
         <button class="switch" id="sw-combos" role="switch" aria-labelledby="l-combos"></button></div>
     </div>
+    <p class="key" id="key" style="margin-top:8px">
+      <b>1</b> Jab · <b>2</b> Cross · <b>3</b> Haken Führhand · <b>4</b> Haken Schlaghand ·
+      <b>5</b> Aufwärtshaken Führhand · <b>6</b> Aufwärtshaken Schlaghand
+    </p>
   </div>
-  <p class="key" id="key">
-    <b>1</b> Jab · <b>2</b> Cross · <b>3</b> Haken Führhand · <b>4</b> Haken Schlaghand ·
-    <b>5</b> Aufwärtshaken Führhand · <b>6</b> Aufwärtshaken Schlaghand
-  </p>
+  <div>
+    <h2>Kalorien</h2>
+    <div class="rows">
+      <div id="rows-kcal"></div>
+      <div class="row segrow"><div class="segs two" id="sexes"></div></div>
+      <div class="row segrow"><span class="seglab">Trainingsart</span><div class="segs two" id="kinds"></div></div>
+      <div class="row segrow"><span class="seglab">Härte</span><div class="segs" id="mets"></div></div>
+    </div>
+    <p class="key" style="margin-top:8px">Aus diesen Angaben schätzt die App deinen Verbrauch. Alle Trainings eines Tages werden zusammengezählt.</p>
+  </div>
+  <div>
+    <h2>Auswertung</h2>
+    <div class="stats">
+      <div class="stat"><b id="st-kcal">0</b><span>kcal heute</span></div>
+      <div class="stat"><b id="st-rounds">0</b><span>Runden heute</span></div>
+      <div class="stat"><b id="st-week">0</b><span>Einheiten diese Woche</span></div>
+      <div class="stat"><b id="st-streak">0</b><span>Tage in Folge</span></div>
+    </div>
+    <div class="weekbox">
+      <div class="weekhead"><span>Diese Woche</span><b id="weeksum"></b></div>
+      <div class="week" id="week"></div>
+    </div>
+  </div>
+  <div>
+    <h2>Farbe</h2>
+    <div class="rows"><div class="row"><span class="lab">Farbe der App</span><span class="dots" id="themes"></span></div></div>
+  </div>
   <div class="invite" id="invite" hidden>
     <p id="install"><b>Als App aufs Handy:</b> in Safari auf Teilen tippen, dann „Zum Home-Bildschirm“. Kostenlos, ohne Werbung, läuft auch ohne Internet.</p>
     <button class="btn2" id="share">App teilen</button>
@@ -355,6 +362,8 @@ const KINDS = {
   bag:{name:"Sandsack", mets:[4.5, 5.5, 7.5]}
 };
 const LEVELS = ["Locker","Mittel","Hart"];
+const THEMES = {green:["Grün","#25e36e"], blue:["Blau","#2f9bff"], violet:["Violett","#a877ff"], pink:["Pink","#ff5fb0"]};
+function applyTheme(){ document.documentElement.style.setProperty("--green", (THEMES[S.theme]||THEMES.green)[1]); }
 function metNow(){ const k=KINDS[S.kind]||KINDS.sparring; return k.mets[S.met]!=null ? k.mets[S.met] : k.mets[1]; }
 function bmr(){ return 10*S.kg + 6.25*S.cm - 5*S.age + (S.sex==="f" ? -161 : 5); }
 function kcalFor(workMs, restMs){ return (metNow()*workMs + 2*restMs)/3.6e6 * bmr()/24; }
@@ -704,6 +713,12 @@ function buildSetup(){
       ["pointerup","pointerleave","pointercancel"].forEach(ev=>btn.addEventListener(ev,stop));
     });
   });
+  Object.keys(THEMES).forEach(k=>{
+    const b=document.createElement("button"); b.className="dot"; b.id="theme-"+k; b.style.setProperty("--c",THEMES[k][1]);
+    b.setAttribute("aria-label","Farbe "+THEMES[k][0]);
+    b.addEventListener("click",()=>{ S.theme=k; save(); applyTheme(); refreshSetup(); });
+    $("themes").appendChild(b);
+  });
   [["m","Mann"],["f","Frau"]].forEach(([k,name])=>{
     const b=document.createElement("button"); b.className="seg"; b.id="sex-"+k;
     b.innerHTML="<b>"+name+"</b>";
@@ -756,6 +771,8 @@ function refreshSetup(){
   $("week").innerHTML=s.week.map((x,i)=>'<div class="day'+(x.today?" today":"")+'"><span class="v">'+(x.kcal||"")+'</span><i style="height:'+(x.kcal?Math.max(6,Math.round(x.kcal/max*100)):0)+'%"></i><span class="d">'+DAYS[i]+'</span></div>').join("");
   $("weeksum").textContent="ca. "+s.weekKcal+" kcal";
   if(!KINDS[S.kind]) S.kind="sparring";
+  if(!THEMES[S.theme]) S.theme="green";
+  Object.keys(THEMES).forEach(k=>$("theme-"+k).setAttribute("aria-pressed",String(S.theme===k)));
   ["m","f"].forEach(k=>$("sex-"+k).setAttribute("aria-pressed",String((S.sex==="f"?"f":"m")===k)));
   Object.keys(KINDS).forEach(k=>$("kind-"+k).setAttribute("aria-pressed",String(S.kind===k)));
   LEVELS.forEach((n,i)=>$("met-"+i).setAttribute("aria-pressed",String(S.met===i)));
@@ -778,7 +795,7 @@ if("serviceWorker" in navigator){ navigator.serviceWorker.register("sw.js").catc
 
 /* ---------- Start, Stand über Aktualisierungen behalten ---------- */
 function boot(data){
-  buildSetup(); refreshSetup();
+  applyTheme(); buildSetup(); refreshSetup();
   setTimeout(()=>document.body.classList.remove("intro"),1300);
   const live=/github\.io$/.test(location.hostname);
   const standalone=!!navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
