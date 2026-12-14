@@ -169,8 +169,8 @@ body[data-phase="idle"] .task{display:none}
 .stat:first-child b{color:var(--green)}
 .stat span{font-size:13px;color:var(--mute);letter-spacing:.08em;text-transform:uppercase}
 .chip.save{background:none;border-style:dashed}
-.dots{display:flex;flex-wrap:wrap;gap:10px 12px;width:100%}
-.dot{width:38px;height:38px;border-radius:50%;background:var(--c);border:4px solid var(--panel);box-shadow:0 0 0 2px transparent}
+.dots{display:grid;grid-template-columns:repeat(9,1fr);gap:6px;width:100%}
+.dot{width:100%;aspect-ratio:1;border-radius:50%;background:var(--c);border:3px solid var(--black);box-shadow:0 0 0 2px transparent;padding:0}
 .dot[aria-pressed="true"]{box-shadow:0 0 0 2px var(--white)}
 .invite{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:12px}
 .invite[hidden],.invite p[hidden]{display:none}
