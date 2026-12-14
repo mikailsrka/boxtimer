@@ -553,10 +553,14 @@ function audio(){
       ac = new (window.AudioContext||window.webkitAudioContext)();
       loadSounds();
     }
-    if(ac.state==="suspended"){ const r=ac.resume(); if(r&&r.catch) r.catch(()=>{}); }
+    /* Nicht nur "suspended": das iPhone setzt den Ton auf "interrupted", sobald die App im Hintergrund war oder das Handy gesperrt wurde. */
+    if(ac.state!=="running"){ const r=ac.resume(); if(r&&r.catch) r.catch(()=>{}); }
   }catch(e){ ac=null; }
   return ac;
 }
+/* Ton wecken: bei jedem Tipper und bei jeder Rückkehr in die App. Sonst bleibt der Timer nach dem Sperren stumm. */
+["pointerdown","touchend","keydown"].forEach(ev=>document.addEventListener(ev,()=>{ if(S.sound) audio(); },true));
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden && ac && S.sound) audio(); });
 /* Ausgang: Kompressor macht die Signale laut und druckvoll, ohne zu übersteuern. */
 let master=null, noiseBuf=null;
 function out(){
