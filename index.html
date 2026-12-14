@@ -382,7 +382,7 @@ p,li,h1,h2,.summary,.hello,.task,.lab,.hint,.stat span,.fine,.later,.combo span{
     <h2>Ton und Ansagen</h2>
     <div class="rows">
       <div class="row"><span class="lab" id="l-sound">Glocke und Signale
-        <span class="hint">Glocke: Start und Ende. Klöppel: Vorwarnung. Ding: die letzten 3 Sekunden.</span></span>
+        <span class="hint">Glocke: Start und Ende. Drei schnelle Holzschläge: Vorwarnung. Einzelne Holzschläge: die letzten 3 Sekunden.</span></span>
         <button class="switch" id="sw-sound" role="switch" aria-labelledby="l-sound"></button></div>
       <div class="row" hidden><span class="lab" id="l-voice">Sprachansage
         <span class="hint">Runde, Pause und Ende</span></span>
@@ -623,10 +623,20 @@ function bell(n){
     if(bufs.bell) playBuf("bell",t,1); else bellOnce(t);
   }
 }
+/* Ein Holzschlag: immer derselbe Ausschnitt derselben Aufnahme (der erste Schlag), damit jeder Schlag exakt gleich klingt.
+   t = Zeitpunkt auf der Audio-Uhr, also auf die Millisekunde genau und unabhängig vom 100-ms-Takt der Anzeige. */
+let pend=[];
+function hit(t,g){
+  const a=ac, src=a.createBufferSource(), v=a.createGain();
+  src.buffer=bufs.clapper; v.gain.value=g; src.connect(v); v.connect(out());
+  src.start(t,.08,.4); /* die Aufnahme beginnt mit 0,09 s Stille, ein Schlag klingt nach 0,2 s aus */
+  pend.push(src); src.onended=()=>{ pend=pend.filter(x=>x!==src); };
+}
+function stopHits(){ pend.forEach(x=>{ try{ x.stop(); }catch(e){} }); pend=[]; }
 /* Holzklöppel: das trockene Klack-Klack-Klack vor Rundenende */
 function clack(n){
   const a=audio(); if(!a) return; const o=out();
-  if(bufs.clapper){ playBuf("clapper",a.currentTime+.03,1); return; } /* Aufnahme enthält drei Schläge */
+  if(bufs.clapper){ for(let i=0;i<n;i++) hit(a.currentTime+.03+i*.485,1); return; } /* dreimal derselbe Schlag, im Takt der Original-Aufnahme */
   for(let i=0;i<n;i++){
     const t=a.currentTime+.03+i*.19;
     const osc=a.createOscillator(), v=a.createGain();
@@ -640,16 +650,10 @@ function clack(n){
   }
 }
 /* Signal für die letzten drei Sekunden jeder Phase */
-function beep(){
+function beep(inMs){
   const a=audio(); if(!a) return;
-  /* Echter Glockenton statt Piep: der Anschlag der Ringglocke, leiser, etwas heller und nach einer Drittelsekunde abgedämpft. Ding, Ding, Ding, dann die volle Glocke. */
-  if(bufs.bell){
-    const t0=a.currentTime+.01, src=a.createBufferSource(), g=a.createGain();
-    src.buffer=bufs.bell; src.playbackRate.value=1.19;
-    g.gain.setValueAtTime(.5,t0); g.gain.setValueAtTime(.5,t0+.09); g.gain.exponentialRampToValueAtTime(.0001,t0+.36);
-    src.connect(g); g.connect(out()); src.start(t0); src.stop(t0+.4);
-    return;
-  }
+  /* Von Mikail aus sechs Hörproben gewählt (Nr. 4): ein einzelner Holzschlag. inMs = in wie vielen Millisekunden die Sekunde umspringt. */
+  if(bufs.clapper){ hit(a.currentTime+Math.max(.01,(inMs||0)/1000),.9); return; }
   const t=a.currentTime+.01, o=a.createOscillator(), v=a.createGain();
   o.type="square"; o.frequency.setValueAtTime(1900,t); o.frequency.exponentialRampToValueAtTime(1100,t+.03);
   v.gain.setValueAtTime(.55,t); v.gain.exponentialRampToValueAtTime(.0001,t+.06);
@@ -761,16 +765,16 @@ function start(){
 function pause(){
   if(!active()||st.paused) return;
   const now=Date.now();
-  st.paused=true; st.left=st.endAt-now; st.comboLeft=st.comboAt-now; wake(false); render();
+  st.paused=true; st.left=st.endAt-now; st.comboLeft=st.comboAt-now; stopHits(); wake(false); render();
 }
 function resume(){
   if(!st.paused) return;
   audio();
   const now=Date.now();
-  st.paused=false; st.endAt=now+st.left; st.comboAt=now+Math.max(0,st.comboLeft); wake(true); render();
+  st.paused=false; st.endAt=now+st.left; st.comboAt=now+Math.max(0,st.comboLeft); st.lastSec=-1; /* beim Anhalten gestoppte Schläge neu einplanen */ wake(true); render();
 }
 function reset(){
-  st=fresh(); clearTimeout(coachT); $("task").textContent="";
+  st=fresh(); clearTimeout(coachT); stopHits(); $("task").textContent="";
   try{ speechSynthesis.cancel(); }catch(e){}
   wake(false); render();
 }
@@ -778,6 +782,7 @@ function skip(){
   if(!active()) return;
   const now=Date.now();
   if(st.paused) st.endAt=now+st.left;
+  stopHits();
   advance(now);
   if(st.paused){ st.left=st.endAt-now; st.comboLeft=st.comboAt-now; }
   render();
@@ -800,10 +805,12 @@ function tick(){
       if(sec!==st.lastSec){
         st.lastSec=sec;
         /* Ton-System, jeder Ton bedeutet genau eine Sache:
-           Glocke 1x = Runde läuft · Glocke 3x = Runde vorbei · Klöppel = gleich ist Wechsel · Ding, Ding, Ding = 3, 2, 1.
+           Glocke 1x = Runde läuft · Glocke 3x = Runde vorbei · Klöppel dreifach = gleich ist Wechsel · einzelner Holzschlag je Sekunde = 3, 2, 1.
            Der Klöppel kommt vor dem Rundenende und genauso vor dem Pausenende (dort nur, wenn die Pause lang genug ist, damit er nicht in die Endglocke fällt). */
         if(S.warn>0 && sec===S.warn && ((st.phase==="work" && st.dur>S.warn) || (st.phase==="rest" && st.dur>=S.warn+10))) clack(3);
-        if(sec<=3 && sec>=1 && st.dur>3){ beep(); if(st.phase!=="work") pop(); }
+        /* Der Schlag wird eine Sekunde im Voraus auf die Audio-Uhr gelegt: bei Anzeige 4 für den Sprung auf 3 usw. So liegen die drei Schläge exakt eine Sekunde auseinander. */
+        if(sec<=4 && sec>=2 && st.dur>3) beep(st.endAt-(sec-1)*1000-now);
+        if(sec<=3 && sec>=1 && st.dur>3 && st.phase!=="work") pop();
       }
       if(st.phase==="work" && S.combos && now>=st.comboAt){
         if(st.endAt-now>3000) showCombo();
