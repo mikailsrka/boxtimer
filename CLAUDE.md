@@ -22,7 +22,8 @@ Pages braucht danach ein bis zwei Minuten. Auf dem iPhone kommt die neue Version
 
 - Runden, Rundenzeit, Pause, Vorbereitung, Vorwarnung; Vorlagen Sparring und Sandsack plus „Mein Training“
 - Echte Glocke (1× Start, 3× Ende) und Holzklöppel als eingebettete MP3 (Base64 in `SND`), Ticks in den letzten 3 Sekunden jeder Phase
-- Sprachansage über `speechSynthesis` („Runde 1“, „Letzte Runde, Name“, „Pause“, „Geschafft“), Rundenaufgaben, Kombi-Ansagen
+- Keine Sprachansage für Runde, Pause und Ende (`S.voice` fest aus, Schalter ausgeblendet). Rundenaufgaben als Text; Kombi-Ansagen (standardmäßig aus) sprechen noch über `speechSynthesis`
+- Beim Laufen steht unter dem Ring „Noch 22:58 gesamt“ (nur wenn Rundenaufgaben aus sind); der große Knopf heißt dann „Anhalten“
 - Begrüßung beim ersten Öffnen: Name, Alter, Gewicht, Größe, Geschlecht, Farbe
 - Kalorien: Grundumsatz nach Mifflin-St Jeor × MET (Sparring 6,0/7,8/10,5; Sandsack 4,5/5,5/7,5; Pause 2,0) × Zeit
 - Auswertung pro Tag (kcal heute, Runden heute, Trainings der Woche, Tage in Folge) und Wochendiagramm
@@ -40,10 +41,11 @@ Pages braucht danach ein bis zwei Minuten. Auf dem iPhone kommt die neue Version
 - Farbpunkte immer in einer Reihe.
 - Fußzeile „Powered by Mikail“.
 - Lieber Geräusche als viel Gerede.
+- 14.12.2026: Gar keine Sprachansage mehr, wie ein echter Gym-Timer: Ticks in den letzten 3 Sekunden, Glocke zum Start (1×) und Ende (3×), Klöppel als Vorwarnung. Mehrere ElevenLabs-Stimmen (deutsch, Ringsprecher, Arcade-Stil „Round one, Fight“) wurden probiert und verworfen. Kein geschützter Spiel-Sound.
 
 ## Offen
 
-- Ringsprecher-Stimme: „Round 1“ bis „Round 30“ und „Final Round“ mit ElevenLabs erzeugen und als Audiodateien einbauen (vor der Glocke abspielen, `speechSynthesis` als Ersatz behalten). Dafür fehlt noch ein ElevenLabs-API-Schlüssel des Besitzers (https://elevenlabs.io/app/settings/api-keys). Schlüssel nie in den Chat oder ins Repository.
+- ElevenLabs ist eingerichtet, falls doch wieder eine Stimme gewünscht wird: Schlüssel im macOS-Schlüsselbund unter `brain-elevenlabs` (nie in Chat oder Repository). Aktuell bewusst nicht genutzt.
 - Am echten iPhone ist noch nichts von Claude geprüft: Töne, Sprachansage, farbiges Symbol.
 - Glocke und Klöppel stammen aus dem MIT-lizenzierten Projekt BoxingClock ohne Herkunftsangabe der Aufnahmen. Vor einer Veröffentlichung im App Store gegen eindeutig lizenzierte Töne tauschen.
 - Idee für später: echte iPhone-App (Xcode, Apple-Entwicklerkonto), einmaliger Preis statt Abo.
