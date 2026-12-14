@@ -41,10 +41,12 @@ Pages braucht danach ein bis zwei Minuten. Auf dem iPhone kommt die neue Version
 - Farbpunkte immer in einer Reihe.
 - Fußzeile „Powered by Mikail“.
 - Lieber Geräusche als viel Gerede.
+- **Gilt, ersetzt alle Ton-Einträge vom 14.12.2026 darunter:** Der Besitzer hat die Fassung aus der Claude-Vorschau gehört und gewählt. Töne exakt so lassen: Glocke-Aufnahme 1× Start und 3× Ende, Klöppel-Aufnahme (drei Schläge) als Vorwarnung nur vor Rundenende, kurzer trockener Tick (Rechteck 1900→1100 Hz, 60 ms) in den letzten 3 Sekunden jeder Phase. Für Glocke und Klöppel gibt es keinen künstlichen Ersatzton (die klangen am Handy schlecht, falls die Aufnahmen nicht luden). Holzschlag- und Glocken-Ding-Varianten sind verworfen.
 - 14.12.2026: Kein künstlich erzeugter Ton mehr in der App (keine Oszillatoren, kein Ersatz-Piep). Nur die zwei Aufnahmen Glocke und Klöppel. Nie wieder einen synthetischen Ersatzton einbauen, der Besitzer hört jedes Piepsen.
 - 14.12.2026, gilt statt des Glocken-Dings: Das Signal der letzten 3 Sekunden ist ein einzelner Holzschlag (erster Schlag der Klöppel-Aufnahme, `beep()`). Vom Besitzer aus sechs Hörproben gewählt. Neue Töne immer erst als Hörprobe schicken, er wählt aus.
 - 14.12.2026: Ton-System, jeder Ton hat genau eine Bedeutung: Glocke 1× = Runde läuft, Glocke 3× = Runde vorbei, Klöppel = Vorwarnung vor Runden- und Pausenende (in der Pause nur ab Vorwarnung + 10 s Länge), Ding×3 = die letzten 3 Sekunden jeder Phase. Keine weiteren Töne dazuerfinden.
 - 14.12.2026: Das Signal der letzten 3 Sekunden ist ein kurzer, abgedämpfter Anschlag der echten Glocke (`beep()`), kein synthetischer Piep (klang ihm „wie Star Wars“). Glocke zum Start und Ende findet er gut, nicht anfassen.
+- Ton trotz Stummschalter: `unmute()` lässt ab dem ersten Tipper eine unhörbare Stille als normales Audio-Element in Schleife laufen (bekannter iOS-Kniff), zusätzlich `audioSession.type="playback"`. Unter „Glocke und Signale“ zeigt `#snd-state`, ob die Töne bereit sind.
 - Ton am iPhone: `audio()` weckt den Ton bei jedem Zustand außer `running` (iOS setzt `interrupted` nach Hintergrund/Sperre), dazu bei jedem Tipper und bei Rückkehr in die App.
 - 14.12.2026: Gar keine Sprachansage mehr, wie ein echter Gym-Timer: Ticks in den letzten 3 Sekunden, Glocke zum Start (1×) und Ende (3×), Klöppel als Vorwarnung. Mehrere ElevenLabs-Stimmen (deutsch, Ringsprecher, Arcade-Stil „Round one, Fight“) wurden probiert und verworfen. Kein geschützter Spiel-Sound.
 
