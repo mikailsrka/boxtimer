@@ -638,9 +638,17 @@ function clack(n){
     ns.connect(bp); bp.connect(nv); nv.connect(o); ns.start(t); ns.stop(t+.05);
   }
 }
-/* Tick: kurzer, trockener Klick für die letzten drei Sekunden jeder Phase */
+/* Signal für die letzten drei Sekunden jeder Phase */
 function beep(){
   const a=audio(); if(!a) return;
+  /* Echter Glockenton statt Piep: der Anschlag der Ringglocke, leiser, etwas heller und nach einer Drittelsekunde abgedämpft. Ding, Ding, Ding, dann die volle Glocke. */
+  if(bufs.bell){
+    const t0=a.currentTime+.01, src=a.createBufferSource(), g=a.createGain();
+    src.buffer=bufs.bell; src.playbackRate.value=1.19;
+    g.gain.setValueAtTime(.5,t0); g.gain.setValueAtTime(.5,t0+.09); g.gain.exponentialRampToValueAtTime(.0001,t0+.36);
+    src.connect(g); g.connect(out()); src.start(t0); src.stop(t0+.4);
+    return;
+  }
   const t=a.currentTime+.01, o=a.createOscillator(), v=a.createGain();
   o.type="square"; o.frequency.setValueAtTime(1900,t); o.frequency.exponentialRampToValueAtTime(1100,t+.03);
   v.gain.setValueAtTime(.55,t); v.gain.exponentialRampToValueAtTime(.0001,t+.06);
