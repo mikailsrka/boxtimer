@@ -166,9 +166,6 @@ body[data-phase="idle"] .task{display:none}
 .stat b{display:block;font-family:var(--display);font-weight:900;font-size:40px;line-height:1;font-variant-numeric:tabular-nums}
 .stat:first-child b{color:var(--green)}
 .stat span{font-size:13px;color:var(--mute);letter-spacing:.08em;text-transform:uppercase}
-.dots{display:flex;gap:10px}
-.dot{width:36px;height:36px;border-radius:50%;background:var(--c);border:3px solid var(--panel);box-shadow:0 0 0 2px transparent}
-.dot[aria-pressed="true"]{box-shadow:0 0 0 2px var(--white)}
 .chip.save{background:none;border-style:dashed}
 .invite{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:12px}
 .invite[hidden],.invite p[hidden]{display:none}
@@ -279,7 +276,6 @@ body[data-phase="idle"] .task{display:none}
       <div class="row"><span class="lab" id="l-combos">Kombi-Ansagen
         <span class="hint">Zeigt und spricht zufällige Schlagfolgen</span></span>
         <button class="switch" id="sw-combos" role="switch" aria-labelledby="l-combos"></button></div>
-      <div class="row"><span class="lab">Farbe der Runde</span><span class="dots" id="themes"></span></div>
     </div>
   </div>
   <p class="key" id="key">
@@ -334,8 +330,6 @@ const TASKS = [
   "Druck machen: vorwärts gehen","Aus dem Rückwärtsgang kontern","Finte vor jedem Schlag","Volles Tempo: Dreier-Kombis",
   "Winkel suchen: seitlich raus","Aufwärtshaken im Nahkampf"
 ];
-const THEMES = {green:"#25e36e", cyan:"#19d3ff", violet:"#a877ff"};
-const THEME_NAMES = {green:"Grün", cyan:"Blau", violet:"Violett"};
 
 /* ---------- Trainingsverlauf (nur auf diesem Gerät) ---------- */
 const LOGKEY = "boxtimer.log.v1";
@@ -663,18 +657,11 @@ function buildSetup(){
     b.addEventListener("click",()=>{ S.met=i; save(); refreshSetup(); });
     $("mets").appendChild(b);
   });
-  Object.keys(THEMES).forEach(k=>{
-    const b=document.createElement("button"); b.className="dot"; b.id="theme-"+k; b.style.setProperty("--c",THEMES[k]);
-    b.setAttribute("aria-label","Farbe "+THEME_NAMES[k]);
-    b.addEventListener("click",()=>{ S.theme=k; save(); applyTheme(); refreshSetup(); });
-    $("themes").appendChild(b);
-  });
   SWITCHES.forEach(([k,id])=>{
     $(id).addEventListener("click",()=>{ S[k]=!S[k]; save(); if(k==="sound"&&S.sound) bell(1); refreshSetup(); render(); });
   });
 }
 const SWITCHES=[["sound","sw-sound"],["voice","sw-voice"],["tasks","sw-tasks"],["combos","sw-combos"]];
-function applyTheme(){ document.documentElement.style.setProperty("--green", THEMES[S.theme]||THEMES.green); }
 function buildPresets(){
   const pr=$("presets"), x=pr.scrollLeft; pr.innerHTML="";
   const list=(S.custom ? [Object.assign({name:"Mein Training"},S.custom)] : []).concat(PRESETS);
@@ -698,7 +685,6 @@ function refreshSetup(){
   $("row-comboEvery").style.display = S.combos ? "" : "none";
   buildPresets();
   SWITCHES.forEach(([k,id])=>$(id).setAttribute("aria-checked",String(!!S[k])));
-  Object.keys(THEMES).forEach(k=>$("theme-"+k).setAttribute("aria-pressed",String((S.theme||"green")===k)));
   const s=stats();
   $("st-week").textContent=s.week; $("st-kcal").textContent=s.kcal; $("st-rounds").textContent=s.rounds; $("st-streak").textContent=s.streak;
   METS.forEach((m,i)=>$("met-"+i).setAttribute("aria-pressed",String(S.met===i)));
@@ -721,7 +707,7 @@ if("serviceWorker" in navigator){ navigator.serviceWorker.register("sw.js").catc
 
 /* ---------- Start, Stand über Aktualisierungen behalten ---------- */
 function boot(data){
-  applyTheme(); buildSetup(); refreshSetup();
+  buildSetup(); refreshSetup();
   setTimeout(()=>document.body.classList.remove("intro"),1300);
   const live=/github\.io$/.test(location.hostname);
   const standalone=!!navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
