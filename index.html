@@ -381,7 +381,8 @@ p,li,h1,h2,.summary,.hello,.task,.lab,.hint,.stat span,.fine,.later,.combo span{
   <div>
     <h2>Ton und Ansagen</h2>
     <div class="rows">
-      <div class="row"><span class="lab" id="l-sound">Glocke und Signale</span>
+      <div class="row"><span class="lab" id="l-sound">Glocke und Signale
+        <span class="hint">Glocke: Start und Ende. Klöppel: Vorwarnung. Ding: die letzten 3 Sekunden.</span></span>
         <button class="switch" id="sw-sound" role="switch" aria-labelledby="l-sound"></button></div>
       <div class="row" hidden><span class="lab" id="l-voice">Sprachansage
         <span class="hint">Runde, Pause und Ende</span></span>
@@ -454,7 +455,7 @@ const FIELDS = [
   {k:"work", label:"Rundenzeit", min:15, max:600, step:15, fmt:mmss},
   {k:"rest", label:"Pause", min:0, max:300, step:5, fmt:mmss},
   {k:"prep", label:"Vorbereitung", hint:"Vor der ersten Runde", min:0, max:60, step:5, fmt:mmss},
-  {k:"warn", label:"Vorwarnung", hint:"Vor dem Rundenende", min:0, max:30, step:5, fmt:v=>v? v+" s":"aus"},
+  {k:"warn", label:"Vorwarnung", hint:"Vor Runden- und Pausenende", min:0, max:30, step:5, fmt:v=>v? v+" s":"aus"},
   {k:"comboEvery", label:"Kombi alle", hint:"Abstand der Ansagen", min:4, max:30, step:2, fmt:v=>v+" s"},
   {k:"kg", label:"Gewicht", box:"rows-kcal", min:40, max:160, step:1, fmt:v=>v+" kg"},
   {k:"cm", label:"Größe", box:"rows-kcal", min:140, max:215, step:1, fmt:v=>v+" cm"},
@@ -798,8 +799,11 @@ function tick(){
       const sec=Math.ceil((st.endAt-now)/1000);
       if(sec!==st.lastSec){
         st.lastSec=sec;
-        if(st.phase==="work" && S.warn>0 && st.dur>S.warn && sec===S.warn) clack(3);
-        if(sec<=3 && sec>=1 && st.dur>3){ beep(); if(st.phase!=="work") pop(); } /* tick, tick, tick vor jeder Glocke */
+        /* Ton-System, jeder Ton bedeutet genau eine Sache:
+           Glocke 1x = Runde läuft · Glocke 3x = Runde vorbei · Klöppel = gleich ist Wechsel · Ding, Ding, Ding = 3, 2, 1.
+           Der Klöppel kommt vor dem Rundenende und genauso vor dem Pausenende (dort nur, wenn die Pause lang genug ist, damit er nicht in die Endglocke fällt). */
+        if(S.warn>0 && sec===S.warn && ((st.phase==="work" && st.dur>S.warn) || (st.phase==="rest" && st.dur>=S.warn+10))) clack(3);
+        if(sec<=3 && sec>=1 && st.dur>3){ beep(); if(st.phase!=="work") pop(); }
       }
       if(st.phase==="work" && S.combos && now>=st.comboAt){
         if(st.endAt-now>3000) showCombo();
