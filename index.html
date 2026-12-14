@@ -382,7 +382,7 @@ p,li,h1,h2,.summary,.hello,.task,.lab,.hint,.stat span,.fine,.later,.combo span{
     <h2>Ton und Ansagen</h2>
     <div class="rows">
       <div class="row"><span class="lab" id="l-sound">Glocke und Signale
-        <span class="hint">Glocke: Start und Ende. Drei schnelle Holzschläge: Vorwarnung. Einzelne Holzschläge: die letzten 3 Sekunden.</span>
+        <span class="hint">Glocke: Start und Ende. Klöppel: Vorwarnung. Tick: die letzten 3 Sekunden.</span>
         <span class="hint" id="snd-state">Ton: startet beim ersten Tipper</span></span>
         <button class="switch" id="sw-sound" role="switch" aria-labelledby="l-sound"></button></div>
       <div class="row" hidden><span class="lab" id="l-voice">Sprachansage
@@ -456,7 +456,7 @@ const FIELDS = [
   {k:"work", label:"Rundenzeit", min:15, max:600, step:15, fmt:mmss},
   {k:"rest", label:"Pause", min:0, max:300, step:5, fmt:mmss},
   {k:"prep", label:"Vorbereitung", hint:"Vor der ersten Runde", min:0, max:60, step:5, fmt:mmss},
-  {k:"warn", label:"Vorwarnung", hint:"Vor Runden- und Pausenende", min:0, max:30, step:5, fmt:v=>v? v+" s":"aus"},
+  {k:"warn", label:"Vorwarnung", hint:"Vor dem Rundenende", min:0, max:30, step:5, fmt:v=>v? v+" s":"aus"},
   {k:"comboEvery", label:"Kombi alle", hint:"Abstand der Ansagen", min:4, max:30, step:2, fmt:v=>v+" s"},
   {k:"kg", label:"Gewicht", box:"rows-kcal", min:40, max:160, step:1, fmt:v=>v+" kg"},
   {k:"cm", label:"Größe", box:"rows-kcal", min:140, max:215, step:1, fmt:v=>v+" cm"},
@@ -629,8 +629,8 @@ function playBuf(k,t,g){
   const src=ac.createBufferSource(), v=ac.createGain();
   src.buffer=bufs[k]; v.gain.value=g; src.connect(v); v.connect(out()); src.start(t);
 }
-/* Nur echte Aufnahmen, kein künstlicher Ersatzton (kein Piep). Ist eine Aufnahme beim ersten Tipper noch
-   nicht fertig entpackt, wartet der Ton kurz darauf, statt durch einen erzeugten Ton ersetzt zu werden. */
+/* Glocke und Klöppel sind Aufnahmen und haben keinen künstlichen Ersatzton mehr (der klang am Handy schlecht).
+   Ist eine Aufnahme beim ersten Tipper noch nicht fertig entpackt, wartet der Ton kurz darauf. */
 function whenReady(k,fn){
   let n=0; (function go(){ if(bufs[k]) fn(); else if(++n<25) setTimeout(go,60); })();
 }
@@ -639,28 +639,26 @@ function bell(n){
   const a=audio(); if(!a) return;
   whenReady("bell",()=>{ for(let i=0;i<n;i++) playBuf("bell",a.currentTime+.03+i*.42,1); });
 }
-/* Ein Holzschlag: immer derselbe Ausschnitt derselben Aufnahme (der erste Schlag), damit jeder Schlag exakt gleich klingt.
-   t = Zeitpunkt auf der Audio-Uhr, also auf die Millisekunde genau und unabhängig vom 100-ms-Takt der Anzeige. */
+/* Töne wie in der Fassung, die Mikail am 14.12.2026 in der Claude-Vorschau gehört und ausdrücklich gewählt hat:
+   Vorwarnung = die Klöppel-Aufnahme (drei Schläge), letzte drei Sekunden = kurzer trockener Tick. Nicht ändern. */
 let pend=[];
-function hit(t,g){
-  const a=ac, src=a.createBufferSource(), v=a.createGain();
-  src.buffer=bufs.clapper; v.gain.value=g; src.connect(v); v.connect(out());
-  src.start(Math.max(t,a.currentTime+.005),.08,.4); /* die Aufnahme beginnt mit 0,09 s Stille, ein Schlag klingt nach 0,2 s aus */
-  pend.push(src); src.onended=()=>{ pend=pend.filter(x=>x!==src); };
-}
 function stopHits(){ pend.forEach(x=>{ try{ x.stop(); }catch(e){} }); pend=[]; }
-/* Vorwarnung: dreimal derselbe Holzschlag, im Takt der Original-Aufnahme */
+function keep(src){ pend.push(src); src.onended=()=>{ pend=pend.filter(x=>x!==src); }; }
 function clack(n){
   const a=audio(); if(!a) return;
-  const t0=a.currentTime+.03;
-  whenReady("clapper",()=>{ for(let i=0;i<n;i++) hit(t0+i*.485,1); });
+  whenReady("clapper",()=>{
+    const src=a.createBufferSource(), v=a.createGain();
+    src.buffer=bufs.clapper; v.gain.value=1; src.connect(v); v.connect(out()); src.start(a.currentTime+.03); keep(src);
+  });
 }
-/* Die letzten drei Sekunden jeder Phase: ein einzelner Holzschlag (von Mikail aus sechs Hörproben gewählt, Nr. 4).
-   inMs = in wie vielen Millisekunden die Sekunde umspringt. */
+/* Tick für die letzten drei Sekunden jeder Phase. Immer exakt derselbe Ton, auf der Audio-Uhr geplant,
+   damit die drei Ticks genau eine Sekunde auseinander liegen. inMs = in wie vielen Millisekunden die Sekunde umspringt. */
 function beep(inMs){
   const a=audio(); if(!a) return;
-  const t=a.currentTime+Math.max(.01,(inMs||0)/1000);
-  whenReady("clapper",()=>{ if(a.currentTime<t+.25) hit(t,.9); });
+  const t=a.currentTime+Math.max(.01,(inMs||0)/1000), o=a.createOscillator(), v=a.createGain();
+  o.type="square"; o.frequency.setValueAtTime(1900,t); o.frequency.exponentialRampToValueAtTime(1100,t+.03);
+  v.gain.setValueAtTime(.0001,a.currentTime); v.gain.setValueAtTime(.55,t); v.gain.exponentialRampToValueAtTime(.0001,t+.06);
+  o.connect(v); v.connect(out()); o.start(t); o.stop(t+.07); keep(o);
 }
 function say(text){
   if(!S.sound) return;
@@ -807,10 +805,8 @@ function tick(){
       const sec=Math.ceil((st.endAt-now)/1000);
       if(sec!==st.lastSec){
         st.lastSec=sec;
-        /* Ton-System, jeder Ton bedeutet genau eine Sache:
-           Glocke 1x = Runde läuft · Glocke 3x = Runde vorbei · Klöppel dreifach = gleich ist Wechsel · einzelner Holzschlag je Sekunde = 3, 2, 1.
-           Der Klöppel kommt vor dem Rundenende und genauso vor dem Pausenende (dort nur, wenn die Pause lang genug ist, damit er nicht in die Endglocke fällt). */
-        if(S.warn>0 && sec===S.warn && ((st.phase==="work" && st.dur>S.warn) || (st.phase==="rest" && st.dur>=S.warn+10))) clack(3);
+        /* Glocke 1x = Runde läuft · Glocke 3x = Runde vorbei · Klöppel = Vorwarnung vor Rundenende · Tick, Tick, Tick = 3, 2, 1 */
+        if(st.phase==="work" && S.warn>0 && st.dur>S.warn && sec===S.warn) clack(3);
         /* Der Schlag wird eine Sekunde im Voraus auf die Audio-Uhr gelegt: bei Anzeige 4 für den Sprung auf 3 usw. So liegen die drei Schläge exakt eine Sekunde auseinander. */
         if(sec<=4 && sec>=2 && st.dur>3) beep(st.endAt-(sec-1)*1000-now);
         if(sec<=3 && sec>=1 && st.dur>3 && st.phase!=="work") pop();
