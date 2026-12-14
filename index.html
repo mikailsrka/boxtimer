@@ -257,32 +257,65 @@ function audio(){
   }catch(e){ ac=null; }
   return ac;
 }
-function bellOnce(t){
-  const a=ac; const out=a.createGain(); out.gain.value=.5; out.connect(a.destination);
-  [[1,1],[2.0,.6],[2.76,.45],[4.07,.3],[5.43,.2]].forEach(([m,g],i)=>{
-    const o=a.createOscillator(), v=a.createGain();
-    o.type="sine"; o.frequency.value=680*m;
-    v.gain.setValueAtTime(0,t); v.gain.linearRampToValueAtTime(g,t+.004);
-    v.gain.exponentialRampToValueAtTime(.0001,t+1.5/(1+i*.35));
-    o.connect(v); v.connect(out); o.start(t); o.stop(t+1.6);
-  });
+/* Ausgang: Kompressor macht die Signale laut und druckvoll, ohne zu übersteuern. */
+let master=null, noiseBuf=null;
+function out(){
+  if(master && master.context===ac) return master;
+  const comp=ac.createDynamicsCompressor();
+  comp.threshold.value=-14; comp.knee.value=8; comp.ratio.value=6; comp.attack.value=.002; comp.release.value=.2;
+  master=ac.createGain(); master.gain.value=1.1;
+  master.connect(comp); comp.connect(ac.destination);
+  return master;
 }
-function bell(n){ const a=audio(); if(!a) return; for(let i=0;i<n;i++) bellOnce(a.currentTime+.02+i*.42); }
+function noise(){
+  if(noiseBuf && noiseBuf.sampleRate===ac.sampleRate) return noiseBuf;
+  noiseBuf=ac.createBuffer(1, Math.floor(ac.sampleRate*.25), ac.sampleRate);
+  const d=noiseBuf.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+  return noiseBuf;
+}
+/* Ringglocke: Messingglocke mit Hammerschlag. Teiltöne einer echten Glocke
+   (Unterton, Prime, Terz, Quinte, Oktave ...), jeder leicht verstimmt doppelt, damit sie schwebt. */
+const BELL=[[.5,.22,2.6],[1,1,2.2],[1.19,.55,1.7],[1.5,.3,1.4],[2,.8,1.5],[2.51,.42,1.0],[3.01,.3,.8],[4.1,.22,.55],[5.43,.14,.4]];
+function bellOnce(t){
+  const a=ac, o=out(), f0=930;
+  const bus=a.createGain(); bus.gain.value=.2; bus.connect(o);
+  BELL.forEach(([m,g,dec])=>{
+    [-1,1].forEach(side=>{
+      const osc=a.createOscillator(), v=a.createGain();
+      osc.type="sine"; osc.frequency.value=f0*m*(1+side*.0022);
+      v.gain.setValueAtTime(.0001,t); v.gain.exponentialRampToValueAtTime(g,t+.003);
+      v.gain.exponentialRampToValueAtTime(.0001,t+dec);
+      osc.connect(v); v.connect(bus); osc.start(t); osc.stop(t+dec+.05);
+    });
+  });
+  /* Hammer trifft Metall */
+  const n=a.createBufferSource(), hp=a.createBiquadFilter(), nv=a.createGain();
+  n.buffer=noise(); hp.type="highpass"; hp.frequency.value=2800;
+  nv.gain.setValueAtTime(.7,t); nv.gain.exponentialRampToValueAtTime(.0001,t+.035);
+  n.connect(hp); hp.connect(nv); nv.connect(o); n.start(t); n.stop(t+.05);
+}
+function bell(n){ const a=audio(); if(!a) return; for(let i=0;i<n;i++) bellOnce(a.currentTime+.03+i*.36); }
+/* Holzklöppel: das trockene Klack-Klack-Klack vor Rundenende */
 function clack(n){
-  const a=audio(); if(!a) return;
+  const a=audio(); if(!a) return; const o=out();
   for(let i=0;i<n;i++){
-    const t=a.currentTime+.02+i*.22, o=a.createOscillator(), v=a.createGain();
-    o.type="square"; o.frequency.setValueAtTime(1500,t); o.frequency.exponentialRampToValueAtTime(700,t+.05);
-    v.gain.setValueAtTime(.35,t); v.gain.exponentialRampToValueAtTime(.0001,t+.07);
-    o.connect(v); v.connect(a.destination); o.start(t); o.stop(t+.08);
+    const t=a.currentTime+.03+i*.19;
+    const osc=a.createOscillator(), v=a.createGain();
+    osc.type="sine"; osc.frequency.setValueAtTime(1250,t); osc.frequency.exponentialRampToValueAtTime(820,t+.05);
+    v.gain.setValueAtTime(.9,t); v.gain.exponentialRampToValueAtTime(.0001,t+.075);
+    osc.connect(v); v.connect(o); osc.start(t); osc.stop(t+.09);
+    const ns=a.createBufferSource(), bp=a.createBiquadFilter(), nv=a.createGain();
+    ns.buffer=noise(); bp.type="bandpass"; bp.frequency.value=2300; bp.Q.value=2.5;
+    nv.gain.setValueAtTime(.9,t); nv.gain.exponentialRampToValueAtTime(.0001,t+.03);
+    ns.connect(bp); bp.connect(nv); nv.connect(o); ns.start(t); ns.stop(t+.05);
   }
 }
 function beep(){
   const a=audio(); if(!a) return;
   const t=a.currentTime+.01, o=a.createOscillator(), v=a.createGain();
   o.type="triangle"; o.frequency.value=880;
-  v.gain.setValueAtTime(.3,t); v.gain.exponentialRampToValueAtTime(.0001,t+.14);
-  o.connect(v); v.connect(a.destination); o.start(t); o.stop(t+.15);
+  v.gain.setValueAtTime(.5,t); v.gain.exponentialRampToValueAtTime(.0001,t+.14);
+  o.connect(v); v.connect(out()); o.start(t); o.stop(t+.15);
 }
 function say(text){
   if(!S.sound) return;
