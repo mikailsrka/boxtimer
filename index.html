@@ -14,7 +14,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>Boxtimer</title>
-<meta name="claude:search" content="Ein Rundentimer fürs Boxtraining mit Glocke, Pausen, Vorbereitungszeit und Vorwarnung vor Rundenende. Man stellt Runden, Rundenzeit und Pause ein oder wählt die Vorlage Sparring oder Sandsack und startet den Timer. Schwarze Oberfläche mit großem Ring, der in der Runde grün, bei der Vorwarnung gelb und in der Pause rot leuchtet; dazu Sprachansage, Rundenaufgaben, Kombi-Ansagen und eine Trainingsstatistik. Auch Intervalltimer, Round Timer, Boxing Timer, HIIT-Timer.">
+<meta name="claude:search" content="Ein Rundentimer fürs Boxtraining mit Glocke, Pausen, Vorbereitungszeit und Vorwarnung vor Rundenende. Man stellt Runden, Rundenzeit und Pause ein oder wählt die Vorlage Sparring oder Sandsack und startet den Timer. Schwarze Oberfläche mit großem Ring, der in der Runde grün, bei der Vorwarnung gelb und in der Pause rot leuchtet; dazu Rundenaufgaben, Kombi-Ansagen und eine Trainingsstatistik. Auch Intervalltimer, Round Timer, Boxing Timer, HIIT-Timer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Barlow+Semi+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -65,7 +65,7 @@ body:not([data-phase="idle"]) .stage{flex-basis:100%}
 .stage::before{ /* Lichtschein in Phasenfarbe hinter dem Ring */
   content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
   background:radial-gradient(ellipse 90% 60% at 50% 42%, color-mix(in srgb,var(--accent) 26%,transparent), transparent 70%);
-  opacity:.55;transition:opacity .4s;
+  opacity:.8;transition:opacity .4s;
 }
 body[data-phase="idle"] .stage::before{opacity:.28}
 body.warn .stage::before{opacity:.95}
@@ -158,7 +158,7 @@ h2{font-family:var(--display);font-weight:900;font-size:14px;letter-spacing:.24e
 @keyframes pop{from{transform:scale(1.45);opacity:.3}}
 body.intro .ring .prog{animation:draw 1.1s cubic-bezier(.3,.8,.3,1)}
 @keyframes draw{from{stroke-dashoffset:289.027}}
-.task{min-height:1.4em;text-align:center;font-weight:600;font-size:19px;letter-spacing:.02em;max-width:30ch;text-wrap:balance}
+.task{font-variant-numeric:tabular-nums;min-height:1.4em;text-align:center;font-weight:600;font-size:19px;letter-spacing:.02em;max-width:30ch;text-wrap:balance}
 body[data-phase="idle"] .task{display:none}
 .dock{width:100%;display:flex;flex-direction:column;align-items:center;gap:14px}
 
@@ -383,7 +383,7 @@ p,li,h1,h2,.summary,.hello,.task,.lab,.hint,.stat span,.fine,.later,.combo span{
     <div class="rows">
       <div class="row"><span class="lab" id="l-sound">Glocke und Signale</span>
         <button class="switch" id="sw-sound" role="switch" aria-labelledby="l-sound"></button></div>
-      <div class="row"><span class="lab" id="l-voice">Sprachansage
+      <div class="row" hidden><span class="lab" id="l-voice">Sprachansage
         <span class="hint">Runde, Pause und Ende</span></span>
         <button class="switch" id="sw-voice" role="switch" aria-labelledby="l-voice"></button></div>
       <div class="row"><span class="lab" id="l-tasks">Rundenaufgaben
@@ -446,6 +446,7 @@ const DEFAULTS = {rounds:6, work:180, rest:60, prep:10, warn:10, comboEvery:10, 
 let S = Object.assign({}, DEFAULTS);
 let hadTheme=false;
 try { const saved=JSON.parse(localStorage.getItem(KEY) || "{}"); hadTheme=!!(saved && saved.theme); Object.assign(S, saved); } catch(e){}
+S.voice=false; /* Entscheidung 14.12.2026: keine Sprachansage, nur Glocke, Klöppel und Ticks. Der Schalter ist ausgeblendet. */
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} if(typeof syncHash==="function") syncHash(); }
 
 const FIELDS = [
@@ -818,6 +819,12 @@ function render(){
   $("prog").style.strokeDashoffset = active() && st.dur ? (RING*(1-left/(st.dur*1000))).toFixed(2) : "0";
   const run = active() ? Math.max(0, st.dur*1000 - left) : 0;
   $("kcal").textContent = p==="idle"||p==="done" ? "" : "ca. "+Math.round(kcalFor(st.worked+(p==="work"?run:0), st.rested+(p==="rest"?run:0)))+" kcal";
+  /* Wie am Gym-Timer an der Wand: unter dem Ring steht, wie lange das ganze Training noch dauert. */
+  if(active() && !S.tasks){
+    const rl=S.rounds-Math.max(1,st.round);
+    const rest = p==="work" ? rl*(S.work+S.rest) : p==="rest" ? rl*S.work+(rl-1)*S.rest : S.rounds*S.work+(S.rounds-1)*S.rest;
+    $("task").textContent="Noch "+mmss(left/1000+rest)+" gesamt";
+  }
   $("summary").textContent = S.rounds+" × "+mmss(S.work)+" · Pause "+mmss(S.rest)+" · "+Math.round(totalSecs()/60)+" Min · ca. "+
     Math.round(kcalFor(S.rounds*S.work*1000, (S.rounds-1)*S.rest*1000))+" kcal";
 
@@ -831,7 +838,7 @@ function render(){
     d.className="pip"+(done?" done":"")+(n===st.round && p==="work"?" now":"");
   });
 
-  $("main").textContent = p==="idle" ? "Start" : p==="done" ? "Nochmal" : st.paused ? "Weiter" : "Pause";
+  $("main").textContent = p==="idle" ? "Start" : p==="done" ? "Nochmal" : st.paused ? "Weiter" : "Anhalten"; /* nicht "Pause": so heißt schon die Rundenpause */
   $("reset").hidden = p==="idle";
   $("skip").hidden = !active();
   $("mute").setAttribute("aria-pressed", String(!!S.sound));
