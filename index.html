@@ -70,7 +70,9 @@ body:not([data-phase="idle"]) .stage{flex-basis:100%}
 body[data-phase="idle"] .stage::before{opacity:.28}
 body.warn .stage::before{opacity:.95}
 .bar{width:100%;display:flex;justify-content:space-between;align-items:center}
-.mark{font-family:var(--display);font-weight:900;font-size:20px;letter-spacing:.2em;text-transform:uppercase}
+.mark{font-family:var(--display);font-weight:900;font-size:22px;letter-spacing:.14em;text-transform:uppercase;display:flex;align-items:center;gap:8px;line-height:1}
+.mark svg{width:30px;height:36px;flex:none}
+.mark .gl{fill:var(--accent);transition:fill .3s}
 .mark i{font-style:normal;color:var(--accent);transition:color .3s}
 .icon{width:44px;height:44px;border-radius:50%;background:var(--panel);display:grid;place-items:center;border:1px solid var(--line)}
 .icon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -136,7 +138,7 @@ h2{font-family:var(--display);font-weight:900;font-size:14px;letter-spacing:.24e
 .row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
 .row:first-child{border-top:0}
 .row .lab{font-weight:600;font-size:18px}
-.row .hint{display:block;font-size:14px;color:var(--mute);font-weight:400}
+.row .hint{display:block;font-size:14px;color:var(--mute);font-weight:400;text-wrap:balance}
 .step{display:flex;align-items:center;gap:2px}
 .step button{width:46px;height:46px;border-radius:50%;background:var(--panel2);font-family:var(--display);font-weight:900;font-size:26px;line-height:1}
 .step button:active{background:var(--green);color:var(--black)}
@@ -145,7 +147,7 @@ h2{font-family:var(--display);font-weight:900;font-size:14px;letter-spacing:.24e
 .switch::after{content:"";position:absolute;top:4px;left:4px;width:28px;height:28px;border-radius:50%;background:var(--white);transition:left .15s}
 .switch[aria-checked="true"]{background:var(--green)}
 .switch[aria-checked="true"]::after{left:28px}
-.key{font-size:14px;color:var(--mute);line-height:1.7;margin:0 4px}
+.key{font-size:14px;color:var(--mute);line-height:1.6;margin:0 4px;text-wrap:balance}
 .key b{font-family:var(--display);font-size:17px;color:var(--white)}
 /* ---------- Effekte ---------- */
 .flash{position:fixed;inset:0;background:var(--accent);opacity:0;pointer-events:none;z-index:5}
@@ -225,7 +227,15 @@ body[data-phase="done"] .result{display:grid}
 <main class="stage" id="stage">
   <div class="flash" id="flash" aria-hidden="true"></div>
   <div class="bar">
-    <div class="mark">Box<i>timer</i></div>
+    <div class="mark">
+      <svg viewBox="12 4 76 92" aria-hidden="true"><g transform="translate(50 52) rotate(-18) translate(-50 -50)">
+        <path class="gl" d="M30 22 C30 10 44 6 58 8 C76 10 84 24 82 42 C81 54 74 62 66 66 L66 72 L36 72 L36 64 C30 58 28 48 29 38 Z"/>
+        <path class="gl" d="M30 34 C20 34 15 42 18 51 C20 58 28 60 36 58 L40 44 Z"/>
+        <path d="M39 40 C37 50 38 56 43 60" fill="none" stroke="#060807" stroke-width="2.6" stroke-linecap="round"/>
+        <rect x="33" y="72" width="36" height="17" rx="4" fill="#f3f6f2"/><rect x="33" y="76.5" width="36" height="3" fill="#060807"/>
+      </g></svg>
+      <span>Box<i>timer</i></span>
+    </div>
     <div class="kcal" id="kcal"></div>
     <button class="icon" id="mute" aria-label="Ton an oder aus" aria-pressed="true">
       <svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="wave" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
@@ -302,7 +312,7 @@ body[data-phase="done"] .result{display:grid}
       <div class="row segrow"><span class="seglab">Trainingsart</span><div class="segs two" id="kinds"></div></div>
       <div class="row segrow"><span class="seglab">Härte</span><div class="segs" id="mets"></div></div>
     </div>
-    <p class="key" style="margin-top:8px">Aus diesen Angaben schätzt die App deinen Verbrauch. Alle Trainings eines Tages werden zusammengezählt.</p>
+    <p class="key" style="margin-top:8px">Schätzung aus Körperdaten, Trainingsart, Härte und Zeit. Alle Trainings eines Tages zählen zusammen.</p>
   </div>
   <div>
     <h2>Auswertung</h2>
