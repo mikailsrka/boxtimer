@@ -382,7 +382,7 @@ p,li,h1,h2,.summary,.hello,.task,.lab,.hint,.stat span,.fine,.later,.combo span{
     <h2>Ton und Ansagen</h2>
     <div class="rows">
       <div class="row"><span class="lab" id="l-sound">Glocke und Signale
-        <span class="hint">Glocke: Start und Ende. Klöppel: Vorwarnung. Tick: die letzten 3 Sekunden.</span>
+        <span class="hint">Glocke: Start und Ende. Drei schnelle Holzschläge: Vorwarnung. Einzelne Holzschläge: die letzten 3 Sekunden.</span>
         <span class="hint" id="snd-state">Ton: startet beim ersten Tipper</span></span>
         <button class="switch" id="sw-sound" role="switch" aria-labelledby="l-sound"></button></div>
       <div class="row" hidden><span class="lab" id="l-voice">Sprachansage
@@ -634,31 +634,50 @@ function playBuf(k,t,g){
 function whenReady(k,fn){
   let n=0; (function go(){ if(bufs[k]) fn(); else if(++n<25) setTimeout(go,60); })();
 }
-/* Ringglocke: 1 Schlag = Runde läuft, 3 Schläge = Runde vorbei */
-function bell(n){
+/* Ringglocke: 1 Schlag = Runde läuft, 3 Schläge = Runde vorbei.
+   Die Aufnahme klingt 4 Sekunden nach, das war Mikail zu lang (14.12.2026). Jeder Schlag bekommt deshalb dieselbe
+   Hüllkurve: 0,7 s voll, dann sauber ausgeblendet, nach 1,7 s still. So klingen alle Schläge gleich lang und gleich laut. */
+const BELL_HOLD=.7, BELL_END=1.7;
+/* inMs: Die Glocke am Phasenwechsel wird eine Sekunde im Voraus auf die Audio-Uhr gelegt, damit sie nach den drei
+   Holzschlägen exakt im Sekundentakt kommt: Schlag, Schlag, Schlag, Glocke. preBell merkt sich, dass sie schon geplant ist. */
+let preBell=false, pend=[];
+function bell(n,inMs){
   const a=audio(); if(!a) return;
-  whenReady("bell",()=>{ for(let i=0;i<n;i++) playBuf("bell",a.currentTime+.03+i*.42,1); });
-}
-/* Töne wie in der Fassung, die Mikail am 14.12.2026 in der Claude-Vorschau gehört und ausdrücklich gewählt hat:
-   Vorwarnung = die Klöppel-Aufnahme (drei Schläge), letzte drei Sekunden = kurzer trockener Tick. Nicht ändern. */
-let pend=[];
-function stopHits(){ pend.forEach(x=>{ try{ x.stop(); }catch(e){} }); pend=[]; }
-function keep(src){ pend.push(src); src.onended=()=>{ pend=pend.filter(x=>x!==src); }; }
-function clack(n){
-  const a=audio(); if(!a) return;
-  whenReady("clapper",()=>{
-    const src=a.createBufferSource(), v=a.createGain();
-    src.buffer=bufs.clapper; v.gain.value=1; src.connect(v); v.connect(out()); src.start(a.currentTime+.03); keep(src);
+  const t0=a.currentTime+Math.max(.03,(inMs||0)/1000);
+  whenReady("bell",()=>{
+    for(let i=0;i<n;i++){
+      const t=Math.max(t0,a.currentTime+.01)+i*.42, src=a.createBufferSource(), v=a.createGain();
+      src.buffer=bufs.bell;
+      v.gain.setValueAtTime(1,t); v.gain.setValueAtTime(1,t+BELL_HOLD); v.gain.exponentialRampToValueAtTime(.001,t+BELL_END);
+      src.connect(v); v.connect(out()); src.start(t); src.stop(t+BELL_END+.05);
+      pend.push(src); src.onended=()=>{ pend=pend.filter(x=>x!==src); };
+    }
   });
 }
-/* Tick für die letzten drei Sekunden jeder Phase. Immer exakt derselbe Ton, auf der Audio-Uhr geplant,
-   damit die drei Ticks genau eine Sekunde auseinander liegen. inMs = in wie vielen Millisekunden die Sekunde umspringt. */
+/* Ein Holzschlag (von Mikail gewählt: Hörprobe Nr. 4). Immer derselbe Ausschnitt derselben Aufnahme, der erste Schlag
+   des Klöppels, mit derselben Hüllkurve wie in der Hörprobe. Dadurch klingt jeder Schlag exakt gleich.
+   t = Zeitpunkt auf der Audio-Uhr, also auf die Millisekunde genau und unabhängig vom 100-ms-Takt der Anzeige. */
+function stopHits(){ pend.forEach(x=>{ try{ x.stop(); }catch(e){} }); pend=[]; preBell=false; }
+function hit(t,g){
+  const a=ac, src=a.createBufferSource(), v=a.createGain();
+  t=Math.max(t,a.currentTime+.005);
+  src.buffer=bufs.clapper;
+  v.gain.setValueAtTime(g,t); v.gain.setValueAtTime(g,t+.08); v.gain.exponentialRampToValueAtTime(.001,t+.22);
+  src.connect(v); v.connect(out());
+  src.start(t,.089,.24); /* die Aufnahme beginnt mit 0,089 s Stille */
+  pend.push(src); src.onended=()=>{ pend=pend.filter(x=>x!==src); };
+}
+/* Vorwarnung vor Rundenende: dreimal derselbe Holzschlag, schnell hintereinander (Takt der Original-Aufnahme) */
+function clack(n){
+  const a=audio(); if(!a) return;
+  const t0=a.currentTime+.03;
+  whenReady("clapper",()=>{ for(let i=0;i<n;i++) hit(t0+i*.485,.9); });
+}
+/* Die letzten drei Sekunden jeder Phase: ein Holzschlag pro Sekunde. inMs = in wie vielen Millisekunden die Sekunde umspringt. */
 function beep(inMs){
   const a=audio(); if(!a) return;
-  const t=a.currentTime+Math.max(.01,(inMs||0)/1000), o=a.createOscillator(), v=a.createGain();
-  o.type="square"; o.frequency.setValueAtTime(1900,t); o.frequency.exponentialRampToValueAtTime(1100,t+.03);
-  v.gain.setValueAtTime(.0001,a.currentTime); v.gain.setValueAtTime(.55,t); v.gain.exponentialRampToValueAtTime(.0001,t+.06);
-  o.connect(v); v.connect(out()); o.start(t); o.stop(t+.07); keep(o);
+  const t=a.currentTime+Math.max(.01,(inMs||0)/1000);
+  whenReady("clapper",()=>{ if(a.currentTime<t+.25) hit(t,.9); });
 }
 function say(text){
   if(!S.sound) return;
@@ -724,18 +743,20 @@ function enter(phase, round, at){
   const T=$("task");
   if(phase==="prep"){ T.textContent = S.tasks ? "Runde 1: "+taskFor(1) : ""; }
   if(phase==="work"){
-    bell(1); st.comboAt = at + S.comboEvery*1000;
+    if(preBell) preBell=false; else bell(1);
+    st.comboAt = at + S.comboEvery*1000;
     const task = S.tasks ? taskFor(round) : "";
     T.textContent = task;
     coach((round>=S.rounds && S.rounds>1 ? "Letzte Runde"+(nm()?", "+nm():"") : "Runde "+round)+(task ? ". "+task.replace(/[–:]/g,",") : ""));
   }
   if(phase==="rest"){
-    bell(3);
+    if(preBell) preBell=false; else bell(3);
     T.textContent = S.tasks ? "Als Nächstes: "+taskFor(round+1) : "";
     coach("Pause", 1500);
   }
   if(phase==="done"){
-    bell(3); wake(false); logSession(); refreshSetup();
+    if(preBell) preBell=false; else bell(3);
+    wake(false); logSession(); refreshSetup();
     $("r-rounds").textContent=st.fought; $("r-time").textContent=mmss(Math.round(st.worked/1000));
     $("r-kcal").textContent=Math.round(kcalFor(st.worked, st.rested));
     const s=stats();
@@ -805,10 +826,11 @@ function tick(){
       const sec=Math.ceil((st.endAt-now)/1000);
       if(sec!==st.lastSec){
         st.lastSec=sec;
-        /* Glocke 1x = Runde läuft · Glocke 3x = Runde vorbei · Klöppel = Vorwarnung vor Rundenende · Tick, Tick, Tick = 3, 2, 1 */
+        /* Glocke 1x = Runde läuft · Glocke 3x = Runde vorbei · drei schnelle Holzschläge = Vorwarnung vor Rundenende · ein Holzschlag je Sekunde = 3, 2, 1 */
         if(st.phase==="work" && S.warn>0 && st.dur>S.warn && sec===S.warn) clack(3);
         /* Der Schlag wird eine Sekunde im Voraus auf die Audio-Uhr gelegt: bei Anzeige 4 für den Sprung auf 3 usw. So liegen die drei Schläge exakt eine Sekunde auseinander. */
         if(sec<=4 && sec>=2 && st.dur>3) beep(st.endAt-(sec-1)*1000-now);
+        if(sec===1 && st.dur>3 && S.sound){ bell(st.phase==="work"?3:1, st.endAt-now); preBell=true; }
         if(sec<=3 && sec>=1 && st.dur>3 && st.phase!=="work") pop();
       }
       if(st.phase==="work" && S.combos && now>=st.comboAt){
