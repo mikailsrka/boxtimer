@@ -41,6 +41,7 @@ Pages braucht danach ein bis zwei Minuten. Auf dem iPhone kommt die neue Version
 - Farbpunkte immer in einer Reihe.
 - Fußzeile „Powered by Mikail“.
 - Lieber Geräusche als viel Gerede.
+- 14.12.2026, gilt statt des Glocken-Dings: Das Signal der letzten 3 Sekunden ist ein einzelner Holzschlag (erster Schlag der Klöppel-Aufnahme, `beep()`). Vom Besitzer aus sechs Hörproben gewählt. Neue Töne immer erst als Hörprobe schicken, er wählt aus.
 - 14.12.2026: Ton-System, jeder Ton hat genau eine Bedeutung: Glocke 1× = Runde läuft, Glocke 3× = Runde vorbei, Klöppel = Vorwarnung vor Runden- und Pausenende (in der Pause nur ab Vorwarnung + 10 s Länge), Ding×3 = die letzten 3 Sekunden jeder Phase. Keine weiteren Töne dazuerfinden.
 - 14.12.2026: Das Signal der letzten 3 Sekunden ist ein kurzer, abgedämpfter Anschlag der echten Glocke (`beep()`), kein synthetischer Piep (klang ihm „wie Star Wars“). Glocke zum Start und Ende findet er gut, nicht anfassen.
 - Ton am iPhone: `audio()` weckt den Ton bei jedem Zustand außer `running` (iOS setzt `interrupted` nach Hintergrund/Sperre), dazu bei jedem Tipper und bei Rückkehr in die App.
