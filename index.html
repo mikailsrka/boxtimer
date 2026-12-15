@@ -382,7 +382,7 @@ p,li,h1,h2,.summary,.hello,.task,.lab,.hint,.stat span,.fine,.later,.combo span{
     <h2>Ton und Ansagen</h2>
     <div class="rows">
       <div class="row"><span class="lab" id="l-sound">Glocke und Signale
-        <span class="hint">Glocke: Start und Ende. Drei schnelle Holzschläge: Vorwarnung. Einzelne Holzschläge: die letzten 3 Sekunden.</span>
+        <span class="hint">Glocke: Start und Ende. Drei Holzschläge: Vorwarnung. Tick: die letzten 3 Sekunden.</span>
         <span class="hint" id="snd-state">Ton: startet beim ersten Tipper</span></span>
         <button class="switch" id="sw-sound" role="switch" aria-labelledby="l-sound"></button></div>
       <div class="row" hidden><span class="lab" id="l-voice">Sprachansage
@@ -675,11 +675,16 @@ function clack(n){
   const t0=a.currentTime+.03;
   whenReady("clapper",()=>{ for(let i=0;i<n;i++) hit(t0+i*.485,.9); });
 }
-/* Die letzten drei Sekunden jeder Phase: ein Holzschlag pro Sekunde. inMs = in wie vielen Millisekunden die Sekunde umspringt. */
+/* Die letzten drei Sekunden jeder Phase: der kurze trockene Tick aus der ersten Fassung der App.
+   Mikail am 15.12.2026: "tick, tick, tick, den fand ich gut". Der Holzschlag bleibt nur für die Vorwarnung.
+   Immer exakt derselbe Ton, auf der Audio-Uhr geplant. inMs = in wie vielen Millisekunden die Sekunde umspringt. */
 function beep(inMs){
   const a=audio(); if(!a) return;
-  const t=a.currentTime+Math.max(.01,(inMs||0)/1000);
-  whenReady("clapper",()=>{ if(a.currentTime<t+.25) hit(t,.9); });
+  const t=a.currentTime+Math.max(.01,(inMs||0)/1000), o=a.createOscillator(), v=a.createGain();
+  o.type="square"; o.frequency.setValueAtTime(1900,t); o.frequency.exponentialRampToValueAtTime(1100,t+.03);
+  v.gain.setValueAtTime(.0001,a.currentTime); v.gain.setValueAtTime(.55,t); v.gain.exponentialRampToValueAtTime(.0001,t+.06);
+  o.connect(v); v.connect(out()); o.start(t); o.stop(t+.07);
+  pend.push(o); o.onended=()=>{ pend=pend.filter(x=>x!==o); };
 }
 function say(text){
   if(!S.sound) return;
@@ -877,11 +882,16 @@ function render(){
   $("prog").style.strokeDashoffset = active() && st.dur ? (RING*(1-left/(st.dur*1000))).toFixed(2) : "0";
   const run = active() ? Math.max(0, st.dur*1000 - left) : 0;
   $("kcal").textContent = p==="idle"||p==="done" ? "" : "ca. "+Math.round(kcalFor(st.worked+(p==="work"?run:0), st.rested+(p==="rest"?run:0)))+" kcal";
-  /* Wie am Gym-Timer an der Wand: unter dem Ring steht, wie lange das ganze Training noch dauert. */
+  /* Unter dem Ring steht immer nur das, was als Nächstes zählt: was gleich kommt, oder dass jetzt Endspurt ist.
+     (Die Gesamtzeit stand hier vorher, das fand Mikail beim Laufen nicht hilfreich.) */
   if(active() && !S.tasks){
-    const rl=S.rounds-Math.max(1,st.round);
-    const rest = p==="work" ? rl*(S.work+S.rest) : p==="rest" ? rl*S.work+(rl-1)*S.rest : S.rounds*S.work+(S.rounds-1)*S.rest;
-    $("task").textContent="Noch "+mmss(left/1000+rest)+" gesamt";
+    const last=S.rounds>1 && st.round>=S.rounds, nextLast=S.rounds>1 && st.round+1>=S.rounds;
+    $("task").textContent =
+      p==="prep" ? "Gleich Runde 1" :
+      p==="rest" ? (nextLast ? "Gleich die letzte Runde" : "Gleich Runde "+(st.round+1)+" von "+S.rounds) :
+      (S.warn>0 && st.dur>S.warn && sec<=S.warn) ? "Endspurt" :
+      last ? "Letzte Runde" :
+      S.rest>0 ? "Danach "+mmss(S.rest)+" Pause" : "Danach Runde "+(st.round+1);
   }
   $("summary").textContent = S.rounds+" × "+mmss(S.work)+" · Pause "+mmss(S.rest)+" · "+Math.round(totalSecs()/60)+" Min · ca. "+
     Math.round(kcalFor(S.rounds*S.work*1000, (S.rounds-1)*S.rest*1000))+" kcal";
