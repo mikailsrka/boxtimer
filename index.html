@@ -178,6 +178,7 @@ body[data-phase="idle"] .task{display:none}
 .invite p b{color:var(--white)}
 .btn2[hidden]{display:none}
 .btn2,.main{white-space:nowrap}
+.main.hold,.side.hold{transform:scale(.93);filter:brightness(1.35);transition:transform .6s linear,filter .6s linear}
 .btn2{height:50px;border-radius:25px;background:var(--white);color:var(--black);font-family:var(--display);font-weight:900;font-size:19px;letter-spacing:.14em;text-transform:uppercase;padding:0 22px}
 
 .kcal{font-family:var(--display);font-weight:700;font-size:19px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);margin-left:auto;margin-right:14px;font-variant-numeric:tabular-nums}
@@ -382,7 +383,7 @@ p,li,h1,h2,.summary,.hello,.task,.lab,.hint,.stat span,.fine,.later,.combo span{
     <h2>Ton und Ansagen</h2>
     <div class="rows">
       <div class="row"><span class="lab" id="l-sound">Glocke und Signale
-        <span class="hint">Glocke: Start und Ende. Drei Holzschläge: Vorwarnung. Tick: die letzten 3 Sekunden.</span>
+        <span class="hint">Glocke: Start und Ende. Holzschläge: Vorwarnung. Tick: die letzten 3 Sekunden.</span>
         <span class="hint" id="snd-state">Ton: startet beim ersten Tipper</span></span>
         <button class="switch" id="sw-sound" role="switch" aria-labelledby="l-sound"></button></div>
       <div class="row"><span class="lab" id="l-call">Rundenansage
@@ -425,6 +426,14 @@ p,li,h1,h2,.summary,.hello,.task,.lab,.hint,.stat span,.fine,.later,.combo span{
     </div>
   </div>
   <div>
+    <h2>Bedienung</h2>
+    <div class="rows">
+      <div class="row"><span class="lab" id="l-lock">Tastensperre
+        <span class="hint">Im Training Knöpfe gedrückt halten</span></span>
+        <button class="switch" id="sw-lock" role="switch" aria-labelledby="l-lock"></button></div>
+    </div>
+  </div>
+  <div>
     <h2>Sprache</h2>
     <div class="rows"><div class="row segrow"><div class="segs two" id="langs">
       <button type="button" class="seg" id="lang-de"><b>Deutsch</b></button>
@@ -451,7 +460,7 @@ const $ = id => document.getElementById(id);
 const KEY = "boxtimer.settings.v1";
 
 /* ---------- Einstellungen ---------- */
-const DEFAULTS = {rounds:6, work:180, rest:60, prep:10, warn:10, comboEvery:10, sound:true, combos:false, voice:true, call:true, lang:"", tasks:false, theme:"green", custom:null, kg:75, cm:178, age:25, sex:"m", met:1, kind:"sparring", name:"", onboarded:false};
+const DEFAULTS = {rounds:6, work:180, rest:60, prep:10, warn:10, comboEvery:10, sound:true, combos:false, voice:true, call:true, lock:false, lang:"", tasks:false, theme:"green", custom:null, kg:75, cm:178, age:25, sex:"m", met:1, kind:"sparring", name:"", onboarded:false};
 let S = Object.assign({}, DEFAULTS);
 let hadTheme=false;
 try { const saved=JSON.parse(localStorage.getItem(KEY) || "{}"); hadTheme=!!(saved && saved.theme); Object.assign(S, saved); } catch(e){}
@@ -459,7 +468,7 @@ S.voice=false; /* Entscheidung 14.12.2026: keine Sprachansage, nur Glocke, Klöp
 if(S.lang!=="de" && S.lang!=="en") S.lang=/^de/i.test(navigator.language||"de") ? "de" : "en";
 /* ---------- Sprache: Deutsch ist die Quelle, EN die Übersetzung. t("deutscher Text") liefert die aktive Sprache.
    Feste Texte der Seite übersetzt applyLang() direkt im Dokument. Die Rundenansage bleibt immer Englisch. ---------- */
-const EN={"Willkommen im Ring":"Welcome to the ring","Sag kurz, wer du bist. Dann spricht dich die App mit Namen an und rechnet deine Kalorien aus.":"Tell us who you are. The app will greet you by name and work out your calories.","Dein Name":"Your name","Alter":"Age","Gewicht kg":"Weight kg","Größe cm":"Height cm","Mann":"Male","Frau":"Female","Deine Farbe":"Your colour","Los geht's":"Let's go","Später eintragen":"Fill in later","Deine Angaben bleiben nur auf diesem Gerät.":"Your details stay on this device only.","Symbol in deiner Farbe":"Icon in your colour","Für eine neue Farbe legst du das Symbol einmal neu an.":"For a new colour, add the icon to your home screen once more.","Name, Körperdaten und Farbe kommen mit. Die Auswertung beginnt von vorn.":"Name, body data and colour carry over. Your stats start from zero.","Fertig":"Done","Runden":"Rounds","aktive Zeit":"active time","Vorlagen":"Presets","Zeiten":"Times","Ton und Ansagen":"Sound and calls","Glocke und Signale":"Bell and signals","Glocke: Start und Ende. Drei Holzschläge: Vorwarnung. Tick: die letzten 3 Sekunden.":"Bell: start and end. Three wood knocks: warning. Tick: the last 3 seconds.","Rundenansage":"Round call","„Round one“ kurz nach der Startglocke":"“Round one” right after the start bell","Rundenaufgaben":"Round tasks","Jede Runde ein Schwerpunkt":"One focus per round","Kombi-Ansagen":"Combo calls","Zufällige Schlagfolgen":"Random punch combinations","Trainingsart":"Training type","Härte":"Intensity","Schätzung aus Körperdaten, Trainingsart, Härte und Zeit.":"Estimate from body data, training type, intensity and time.","kcal heute":"kcal today","Runden heute":"rounds today","Trainings Woche":"sessions this week","Tage in Folge":"day streak","Diese Woche":"This week","Farbe":"Colour","Sprache":"Language","Symbol in dieser Farbe":"Icon in this colour","Als App aufs Handy:":"Install as an app:","in Safari auf Teilen tippen, dann „Zum Home-Bildschirm“.":"in Safari tap Share, then “Add to Home Screen”.","App teilen":"Share app","App zurücksetzen":"Reset app","Rundenzeit":"Round time","Pause":"Rest","Vorbereitung":"Get ready","Vor der ersten Runde":"Before the first round","Vorwarnung":"Warning","Vor dem Rundenende":"Before the round ends","Kombi alle":"Combo every","Abstand der Ansagen":"Time between calls","Gewicht":"Weight","Größe":"Height","Sparring":"Sparring","Sandsack":"Heavy bag","Locker":"Light","Mittel":"Medium","Hart":"Hard","Ton: startet beim ersten Tipper":"Sound: starts with your first tap","Ton: Aufnahme lädt nicht (":"Sound: recording won't load (","Ton: lädt …":"Sound: loading …","Ton: bereit":"Sound: ready","Ton: pausiert, einmal tippen":"Sound: paused, tap once","Guten Morgen, ":"Good morning, ","Bereit, ":"Ready, ","Guten Abend, ":"Good evening, ","Profil":"profile","Auswertung":"Stats","Profil und Kalorien":"Profile and calories","Runde 1: ":"Round 1: ","Als Nächstes: ":"Up next: ","Stark, ":"Strong, ","Heute gesamt: ca. ":"Today in total: approx. "," Runde":" round"," Runden":" rounds","Bereit":"Ready","Los in":"Starts in","Runde":"Round","Geschafft":"Done","Pausiert":"Paused","Runde geschafft":"round done","Runden geschafft":"rounds done","Gleich Runde 1":"Up next: round 1","Gleich die letzte Runde":"Up next: final round","Gleich Runde ":"Up next: round "," von ":" of ","Endspurt":"Final push","Letzte Runde":"Final round","Danach ":"Then "," Pause":" rest","Danach Runde ":"Then round ","ca. ":"approx. "," Min · ca. ":" min · approx. ","Pause ":"Rest ","Start":"Start","Nochmal":"Again","Weiter":"Resume","Anhalten":"Pause","aus":"off"," J.":" yrs","Mein Training":"My training","+ Speichern":"+ Save","als Mein Training":"as My training","Link kopieren":"Copy link","Link kopiert":"Link copied","Kopieren nicht möglich":"Copying not possible","Wirklich alles löschen? Nochmal tippen":"Really delete everything? Tap again","Rundentimer fürs Boxen, kostenlos und ohne Werbung":"Round timer for boxing, free and without ads","Tippe unten auf <b>Link kopieren</b>.":"Tap <b>Copy link</b> below.","Öffne <b>Safari</b> und füge den Link in die Adresszeile ein.":"Open <b>Safari</b> and paste the link into the address bar.","Tippe auf <b>Teilen</b>, dann auf <b>Zum Home-Bildschirm</b> und <b>Hinzufügen</b>.":"Tap <b>Share</b>, then <b>Add to Home Screen</b> and <b>Add</b>.","Lösche danach das alte Symbol.":"Then delete the old icon.","Tippe auf <b>Fertig</b> und dann in Safari auf <b>Teilen</b>.":"Tap <b>Done</b>, then <b>Share</b> in Safari.","Wähle <b>Zum Home-Bildschirm</b> und tippe auf <b>Hinzufügen</b>.":"Choose <b>Add to Home Screen</b> and tap <b>Add</b>.","Lösche das alte Symbol, falls du schon eins hast.":"Delete the old icon if you already have one.","Ton an oder aus":"Sound on or off","Stopp und zurück":"Stop and reset","Phase überspringen":"Skip phase","Haken":"Hook","Aufwärtshaken":"Uppercut","Mo":"Mon","Di":"Tue","Mi":"Wed","Do":"Thu","Fr":"Fri","Sa":"Sat","So":"Sun","Nur Jab – Distanz halten":"Jab only – keep your distance","Jab-Cross, danach raus":"Jab-cross, then step out","Körpertreffer einbauen":"Work the body","Beinarbeit: ständig in Bewegung":"Footwork: never stand still","Kontern nach dem Block":"Counter after the block","Doppel-Jab, dann Cross":"Double jab, then cross","Haken zu Kopf und Körper":"Hooks to head and body","Deckung hoch, Kopf bewegen":"Guard up, move your head","Druck machen: vorwärts gehen":"Pressure: keep walking forward","Aus dem Rückwärtsgang kontern":"Counter off the back foot","Finte vor jedem Schlag":"Feint before every punch","Volles Tempo: Dreier-Kombis":"Full pace: three-punch combos","Winkel suchen: seitlich raus":"Find angles: step off to the side","Aufwärtshaken im Nahkampf":"Uppercuts on the inside"};
+const EN={"Willkommen im Ring":"Welcome to the ring","Sag kurz, wer du bist. Dann spricht dich die App mit Namen an und rechnet deine Kalorien aus.":"Tell us who you are. The app will greet you by name and work out your calories.","Dein Name":"Your name","Alter":"Age","Gewicht kg":"Weight kg","Größe cm":"Height cm","Mann":"Male","Frau":"Female","Deine Farbe":"Your colour","Los geht's":"Let's go","Später eintragen":"Fill in later","Deine Angaben bleiben nur auf diesem Gerät.":"Your details stay on this device only.","Symbol in deiner Farbe":"Icon in your colour","Für eine neue Farbe legst du das Symbol einmal neu an.":"For a new colour, add the icon to your home screen once more.","Name, Körperdaten und Farbe kommen mit. Die Auswertung beginnt von vorn.":"Name, body data and colour carry over. Your stats start from zero.","Fertig":"Done","Runden":"Rounds","aktive Zeit":"active time","Vorlagen":"Presets","Zeiten":"Times","Ton und Ansagen":"Sound and calls","Glocke und Signale":"Bell and signals","Rundenansage":"Round call","„Round one“ kurz nach der Startglocke":"“Round one” right after the start bell","Rundenaufgaben":"Round tasks","Jede Runde ein Schwerpunkt":"One focus per round","Kombi-Ansagen":"Combo calls","Zufällige Schlagfolgen":"Random punch combinations","Trainingsart":"Training type","Härte":"Intensity","Schätzung aus Körperdaten, Trainingsart, Härte und Zeit.":"Estimate from body data, training type, intensity and time.","kcal heute":"kcal today","Runden heute":"rounds today","Trainings Woche":"sessions this week","Tage in Folge":"day streak","Diese Woche":"This week","Farbe":"Colour","Sprache":"Language","Symbol in dieser Farbe":"Icon in this colour","Als App aufs Handy:":"Install as an app:","in Safari auf Teilen tippen, dann „Zum Home-Bildschirm“.":"in Safari tap Share, then “Add to Home Screen”.","App teilen":"Share app","App zurücksetzen":"Reset app","Rundenzeit":"Round time","Pause":"Rest","Vorbereitung":"Get ready","Vor der ersten Runde":"Before the first round","Vorwarnung":"Warning","Kombi alle":"Combo every","Abstand der Ansagen":"Time between calls","Gewicht":"Weight","Größe":"Height","Sparring":"Sparring","Sandsack":"Heavy bag","Locker":"Light","Mittel":"Medium","Hart":"Hard","Ton: startet beim ersten Tipper":"Sound: starts with your first tap","Ton: Aufnahme lädt nicht (":"Sound: recording won't load (","Ton: lädt …":"Sound: loading …","Ton: bereit":"Sound: ready","Ton: pausiert, einmal tippen":"Sound: paused, tap once","Guten Morgen, ":"Good morning, ","Bereit, ":"Ready, ","Guten Abend, ":"Good evening, ","Profil":"profile","Auswertung":"Stats","Profil und Kalorien":"Profile and calories","Runde 1: ":"Round 1: ","Als Nächstes: ":"Up next: ","Stark, ":"Strong, ","Heute gesamt: ca. ":"Today in total: approx. "," Runde":" round"," Runden":" rounds","Bereit":"Ready","Los in":"Starts in","Runde":"Round","Geschafft":"Done","Pausiert":"Paused","Runde geschafft":"round done","Runden geschafft":"rounds done","Gleich Runde 1":"Up next: round 1","Gleich die letzte Runde":"Up next: final round","Gleich Runde ":"Up next: round "," von ":" of ","Endspurt":"Final push","Letzte Runde":"Final round","Danach ":"Then "," Pause":" rest","Danach Runde ":"Then round ","ca. ":"approx. "," Min · ca. ":" min · approx. ","Pause ":"Rest ","Start":"Start","Nochmal":"Again","Weiter":"Resume","Anhalten":"Pause","aus":"off"," J.":" yrs","Mein Training":"My training","+ Speichern":"+ Save","als Mein Training":"as My training","Link kopieren":"Copy link","Link kopiert":"Link copied","Kopieren nicht möglich":"Copying not possible","Wirklich alles löschen? Nochmal tippen":"Really delete everything? Tap again","Rundentimer fürs Boxen, kostenlos und ohne Werbung":"Round timer for boxing, free and without ads","Tippe unten auf <b>Link kopieren</b>.":"Tap <b>Copy link</b> below.","Öffne <b>Safari</b> und füge den Link in die Adresszeile ein.":"Open <b>Safari</b> and paste the link into the address bar.","Tippe auf <b>Teilen</b>, dann auf <b>Zum Home-Bildschirm</b> und <b>Hinzufügen</b>.":"Tap <b>Share</b>, then <b>Add to Home Screen</b> and <b>Add</b>.","Lösche danach das alte Symbol.":"Then delete the old icon.","Tippe auf <b>Fertig</b> und dann in Safari auf <b>Teilen</b>.":"Tap <b>Done</b>, then <b>Share</b> in Safari.","Wähle <b>Zum Home-Bildschirm</b> und tippe auf <b>Hinzufügen</b>.":"Choose <b>Add to Home Screen</b> and tap <b>Add</b>.","Lösche das alte Symbol, falls du schon eins hast.":"Delete the old icon if you already have one.","Ton an oder aus":"Sound on or off","Stopp und zurück":"Stop and reset","Phase überspringen":"Skip phase","Haken":"Hook","Aufwärtshaken":"Uppercut","Mo":"Mon","Di":"Tue","Mi":"Wed","Do":"Thu","Fr":"Fri","Sa":"Sat","So":"Sun","Nur Jab – Distanz halten":"Jab only – keep your distance","Jab-Cross, danach raus":"Jab-cross, then step out","Körpertreffer einbauen":"Work the body","Beinarbeit: ständig in Bewegung":"Footwork: never stand still","Kontern nach dem Block":"Counter after the block","Doppel-Jab, dann Cross":"Double jab, then cross","Haken zu Kopf und Körper":"Hooks to head and body","Deckung hoch, Kopf bewegen":"Guard up, move your head","Druck machen: vorwärts gehen":"Pressure: keep walking forward","Aus dem Rückwärtsgang kontern":"Counter off the back foot","Finte vor jedem Schlag":"Feint before every punch","Volles Tempo: Dreier-Kombis":"Full pace: three-punch combos","Winkel suchen: seitlich raus":"Find angles: step off to the side","Aufwärtshaken im Nahkampf":"Uppercuts on the inside","Glocke: Start und Ende. Holzschläge: Vorwarnung. Tick: die letzten 3 Sekunden.":"Bell: start and end. Wood knocks: warning. Tick: the last 3 seconds.","Vor Runden- und Pausenende":"Before round and rest end","Bedienung":"Controls","Tastensperre":"Touch lock","Im Training Knöpfe gedrückt halten":"Hold buttons during training","Halten":"Hold","Amateur":"Amateur","Profi":"Pro","Tabata":"Tabata"};
 const en=()=>S.lang==="en";
 function t(x){ return en() && EN[x]!=null ? EN[x] : x; }
 function applyLang(){
@@ -488,7 +497,7 @@ const FIELDS = [
   {k:"work", label:"Rundenzeit", min:15, max:600, step:15, fmt:mmss},
   {k:"rest", label:"Pause", min:0, max:300, step:5, fmt:mmss},
   {k:"prep", label:"Vorbereitung", hint:"Vor der ersten Runde", min:0, max:60, step:5, fmt:mmss},
-  {k:"warn", label:"Vorwarnung", hint:"Vor dem Rundenende", min:0, max:30, step:5, fmt:v=>v? v+" s":t("aus")},
+  {k:"warn", label:"Vorwarnung", hint:"Vor Runden- und Pausenende", min:0, max:30, step:5, fmt:v=>v? v+" s":t("aus")},
   {k:"comboEvery", label:"Kombi alle", hint:"Abstand der Ansagen", min:4, max:30, step:2, fmt:v=>v+" s"},
   {k:"kg", label:"Gewicht", box:"rows-kcal", min:40, max:160, step:1, fmt:v=>v+" kg"},
   {k:"cm", label:"Größe", box:"rows-kcal", min:140, max:215, step:1, fmt:v=>v+" cm"},
@@ -533,7 +542,10 @@ function bmr(){ return 10*S.kg + 6.25*S.cm - 5*S.age + (S.sex==="f" ? -161 : 5);
 function kcalFor(workMs, restMs){ return (metNow()*workMs + 2*restMs)/3.6e6 * bmr()/24; }
 const PRESETS = [
   {name:"Sparring", rounds:6, work:180, rest:60, kind:"sparring"},
-  {name:"Sandsack", rounds:8, work:120, rest:30, kind:"bag"}
+  {name:"Sandsack", rounds:8, work:120, rest:30, kind:"bag"},
+  {name:"Amateur", rounds:3, work:180, rest:60, kind:"sparring"},
+  {name:"Profi", rounds:12, work:180, rest:60, kind:"sparring"},
+  {name:"Tabata", rounds:8, work:20, rest:10, kind:"bag"}
 ];
 const COMBOS = [[1,2],[1,1,2],[1,2,3],[1,2,3,2],[2,3,2],[1,2,5,2],[1,6,3,2],[1,2,3,6],[3,2,3],[1,2,1,2],[5,6,3],[1,3,2],[1,2,3,4],[1,4,3,2]];
 const PUNCH = {1:"Jab",2:"Cross",3:"Haken",4:"Haken",5:"Aufwärtshaken",6:"Aufwärtshaken"};
@@ -904,6 +916,8 @@ function tick(){
         st.lastSec=sec;
         /* Glocke 1x = Runde läuft · Glocke 3x = Runde vorbei · drei schnelle Holzschläge = Vorwarnung vor Rundenende · ein Holzschlag je Sekunde = 3, 2, 1 */
         if(st.phase==="work" && S.warn>0 && st.dur>S.warn && sec===S.warn) clack(3);
+        /* Pause gleich vorbei: ein einzelner Holzschlag, damit man rechtzeitig wieder steht (nur bei Pausen ab doppelter Vorwarnzeit) */
+        if(st.phase==="rest" && S.warn>3 && st.dur>=S.warn*2 && sec===S.warn) clack(1);
         if(sec<=3 && sec>=1 && st.dur>3 && st.phase!=="work") pop();
       }
       /* Schluss jeder Phase: drei Holzschläge (bei 3, 2, 1) und die Glocke (bei 0). Jeder Ton wird bis zu 1,5 Sekunden
@@ -977,7 +991,7 @@ function render(){
     d.className="pip"+(done?" done":"")+(n===st.round && p==="work"?" now":"");
   });
 
-  $("main").textContent = t(p==="idle" ? "Start" : p==="done" ? "Nochmal" : st.paused ? "Weiter" : "Anhalten"); /* nicht "Pause": so heißt schon die Rundenpause */
+  $("main").textContent = t(p==="idle" ? "Start" : p==="done" ? "Nochmal" : st.paused ? "Weiter" : locked() ? "Halten" : "Anhalten"); /* nicht "Pause": so heißt schon die Rundenpause */
   $("reset").hidden = p==="idle";
   $("skip").hidden = !active();
   $("mute").setAttribute("aria-pressed", String(!!S.sound));
@@ -1033,7 +1047,7 @@ function buildSetup(){
     $(id).addEventListener("click",()=>{ S[k]=!S[k]; save(); if(k==="sound"){ if(S.sound) bell(1); else { stopHits(); relax(); } } refreshSetup(); render(); });
   });
 }
-const SWITCHES=[["sound","sw-sound"],["call","sw-call"],["tasks","sw-tasks"],["combos","sw-combos"]];
+const SWITCHES=[["sound","sw-sound"],["call","sw-call"],["lock","sw-lock"],["tasks","sw-tasks"],["combos","sw-combos"]];
 function buildPresets(){
   const pr=$("presets"), x=pr.scrollLeft; pr.innerHTML="";
   const list=(S.custom ? [Object.assign({name:"Mein Training"},S.custom)] : []).concat(PRESETS);
@@ -1130,6 +1144,25 @@ function iconGuide(live, standalone){
     location.reload();
   });
 })();
+
+/* ---------- Tastensperre: Mit Handschuhen oder Schweiß tippt man leicht daneben. Ist sie an, reagieren Anhalten,
+   Stopp und Überspringen im laufenden Training erst nach 0,6 s Gedrückthalten. Pausiert und im Leerlauf gilt sie nicht. ---------- */
+function locked(){ return S.lock && active() && !st.paused; }
+["main","reset","skip"].forEach(id=>{
+  const b=$(id); let tm=0, pass=false, swallow=false;
+  const end=()=>{ clearTimeout(tm); b.classList.remove("hold"); };
+  b.addEventListener("pointerdown",()=>{
+    swallow=false; if(!locked()) return;
+    b.classList.add("hold");
+    tm=setTimeout(()=>{ b.classList.remove("hold"); pass=true; b.click(); pass=false; swallow=true; },600);
+  });
+  ["pointerup","pointerleave","pointercancel"].forEach(ev=>b.addEventListener(ev,end));
+  b.addEventListener("click",e=>{
+    if(pass) return;
+    if(swallow){ swallow=false; e.stopImmediatePropagation(); return; } /* das Loslassen nach dem Halten zählt nicht als neuer Tipp */
+    if(locked()) e.stopImmediatePropagation();
+  },true);
+});
 
 /* ---------- Bedienung ---------- */
 $("main").addEventListener("click",()=>{
