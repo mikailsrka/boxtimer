@@ -425,6 +425,13 @@ p,li,h1,h2,.summary,.hello,.task,.lab,.hint,.stat span,.fine,.later,.combo span{
     </div>
   </div>
   <div>
+    <h2>Sprache</h2>
+    <div class="rows"><div class="row segrow"><div class="segs two" id="langs">
+      <button type="button" class="seg" id="lang-de"><b>Deutsch</b></button>
+      <button type="button" class="seg" id="lang-en"><b>English</b></button>
+    </div></div></div>
+  </div>
+  <div>
     <h2>Farbe</h2>
     <div class="rows"><div class="row"><span class="dots" id="themes"></span></div>
       <div class="row" id="row-icon" hidden><button class="btn2 wide" id="ih-open" type="button">Symbol in dieser Farbe</button></div></div>
@@ -444,11 +451,36 @@ const $ = id => document.getElementById(id);
 const KEY = "boxtimer.settings.v1";
 
 /* ---------- Einstellungen ---------- */
-const DEFAULTS = {rounds:6, work:180, rest:60, prep:10, warn:10, comboEvery:10, sound:true, combos:false, voice:true, call:true, tasks:false, theme:"green", custom:null, kg:75, cm:178, age:25, sex:"m", met:1, kind:"sparring", name:"", onboarded:false};
+const DEFAULTS = {rounds:6, work:180, rest:60, prep:10, warn:10, comboEvery:10, sound:true, combos:false, voice:true, call:true, lang:"", tasks:false, theme:"green", custom:null, kg:75, cm:178, age:25, sex:"m", met:1, kind:"sparring", name:"", onboarded:false};
 let S = Object.assign({}, DEFAULTS);
 let hadTheme=false;
 try { const saved=JSON.parse(localStorage.getItem(KEY) || "{}"); hadTheme=!!(saved && saved.theme); Object.assign(S, saved); } catch(e){}
 S.voice=false; /* Entscheidung 14.12.2026: keine Sprachansage, nur Glocke, Klöppel und Ticks. Der Schalter ist ausgeblendet. */
+if(S.lang!=="de" && S.lang!=="en") S.lang=/^de/i.test(navigator.language||"de") ? "de" : "en";
+/* ---------- Sprache: Deutsch ist die Quelle, EN die Übersetzung. t("deutscher Text") liefert die aktive Sprache.
+   Feste Texte der Seite übersetzt applyLang() direkt im Dokument. Die Rundenansage bleibt immer Englisch. ---------- */
+const EN={"Willkommen im Ring":"Welcome to the ring","Sag kurz, wer du bist. Dann spricht dich die App mit Namen an und rechnet deine Kalorien aus.":"Tell us who you are. The app will greet you by name and work out your calories.","Dein Name":"Your name","Alter":"Age","Gewicht kg":"Weight kg","Größe cm":"Height cm","Mann":"Male","Frau":"Female","Deine Farbe":"Your colour","Los geht's":"Let's go","Später eintragen":"Fill in later","Deine Angaben bleiben nur auf diesem Gerät.":"Your details stay on this device only.","Symbol in deiner Farbe":"Icon in your colour","Für eine neue Farbe legst du das Symbol einmal neu an.":"For a new colour, add the icon to your home screen once more.","Name, Körperdaten und Farbe kommen mit. Die Auswertung beginnt von vorn.":"Name, body data and colour carry over. Your stats start from zero.","Fertig":"Done","Runden":"Rounds","aktive Zeit":"active time","Vorlagen":"Presets","Zeiten":"Times","Ton und Ansagen":"Sound and calls","Glocke und Signale":"Bell and signals","Glocke: Start und Ende. Drei Holzschläge: Vorwarnung. Tick: die letzten 3 Sekunden.":"Bell: start and end. Three wood knocks: warning. Tick: the last 3 seconds.","Rundenansage":"Round call","„Round one“ kurz nach der Startglocke":"“Round one” right after the start bell","Rundenaufgaben":"Round tasks","Jede Runde ein Schwerpunkt":"One focus per round","Kombi-Ansagen":"Combo calls","Zufällige Schlagfolgen":"Random punch combinations","Trainingsart":"Training type","Härte":"Intensity","Schätzung aus Körperdaten, Trainingsart, Härte und Zeit.":"Estimate from body data, training type, intensity and time.","kcal heute":"kcal today","Runden heute":"rounds today","Trainings Woche":"sessions this week","Tage in Folge":"day streak","Diese Woche":"This week","Farbe":"Colour","Sprache":"Language","Symbol in dieser Farbe":"Icon in this colour","Als App aufs Handy:":"Install as an app:","in Safari auf Teilen tippen, dann „Zum Home-Bildschirm“.":"in Safari tap Share, then “Add to Home Screen”.","App teilen":"Share app","App zurücksetzen":"Reset app","Rundenzeit":"Round time","Pause":"Rest","Vorbereitung":"Get ready","Vor der ersten Runde":"Before the first round","Vorwarnung":"Warning","Vor dem Rundenende":"Before the round ends","Kombi alle":"Combo every","Abstand der Ansagen":"Time between calls","Gewicht":"Weight","Größe":"Height","Sparring":"Sparring","Sandsack":"Heavy bag","Locker":"Light","Mittel":"Medium","Hart":"Hard","Ton: startet beim ersten Tipper":"Sound: starts with your first tap","Ton: Aufnahme lädt nicht (":"Sound: recording won't load (","Ton: lädt …":"Sound: loading …","Ton: bereit":"Sound: ready","Ton: pausiert, einmal tippen":"Sound: paused, tap once","Guten Morgen, ":"Good morning, ","Bereit, ":"Ready, ","Guten Abend, ":"Good evening, ","Profil":"profile","Auswertung":"Stats","Profil und Kalorien":"Profile and calories","Runde 1: ":"Round 1: ","Als Nächstes: ":"Up next: ","Stark, ":"Strong, ","Heute gesamt: ca. ":"Today in total: approx. "," Runde":" round"," Runden":" rounds","Bereit":"Ready","Los in":"Starts in","Runde":"Round","Geschafft":"Done","Pausiert":"Paused","Runde geschafft":"round done","Runden geschafft":"rounds done","Gleich Runde 1":"Up next: round 1","Gleich die letzte Runde":"Up next: final round","Gleich Runde ":"Up next: round "," von ":" of ","Endspurt":"Final push","Letzte Runde":"Final round","Danach ":"Then "," Pause":" rest","Danach Runde ":"Then round ","ca. ":"approx. "," Min · ca. ":" min · approx. ","Pause ":"Rest ","Start":"Start","Nochmal":"Again","Weiter":"Resume","Anhalten":"Pause","aus":"off"," J.":" yrs","Mein Training":"My training","+ Speichern":"+ Save","als Mein Training":"as My training","Link kopieren":"Copy link","Link kopiert":"Link copied","Kopieren nicht möglich":"Copying not possible","Wirklich alles löschen? Nochmal tippen":"Really delete everything? Tap again","Rundentimer fürs Boxen, kostenlos und ohne Werbung":"Round timer for boxing, free and without ads","Tippe unten auf <b>Link kopieren</b>.":"Tap <b>Copy link</b> below.","Öffne <b>Safari</b> und füge den Link in die Adresszeile ein.":"Open <b>Safari</b> and paste the link into the address bar.","Tippe auf <b>Teilen</b>, dann auf <b>Zum Home-Bildschirm</b> und <b>Hinzufügen</b>.":"Tap <b>Share</b>, then <b>Add to Home Screen</b> and <b>Add</b>.","Lösche danach das alte Symbol.":"Then delete the old icon.","Tippe auf <b>Fertig</b> und dann in Safari auf <b>Teilen</b>.":"Tap <b>Done</b>, then <b>Share</b> in Safari.","Wähle <b>Zum Home-Bildschirm</b> und tippe auf <b>Hinzufügen</b>.":"Choose <b>Add to Home Screen</b> and tap <b>Add</b>.","Lösche das alte Symbol, falls du schon eins hast.":"Delete the old icon if you already have one.","Ton an oder aus":"Sound on or off","Stopp und zurück":"Stop and reset","Phase überspringen":"Skip phase","Haken":"Hook","Aufwärtshaken":"Uppercut","Mo":"Mon","Di":"Tue","Mi":"Wed","Do":"Thu","Fr":"Fri","Sa":"Sat","So":"Sun","Nur Jab – Distanz halten":"Jab only – keep your distance","Jab-Cross, danach raus":"Jab-cross, then step out","Körpertreffer einbauen":"Work the body","Beinarbeit: ständig in Bewegung":"Footwork: never stand still","Kontern nach dem Block":"Counter after the block","Doppel-Jab, dann Cross":"Double jab, then cross","Haken zu Kopf und Körper":"Hooks to head and body","Deckung hoch, Kopf bewegen":"Guard up, move your head","Druck machen: vorwärts gehen":"Pressure: keep walking forward","Aus dem Rückwärtsgang kontern":"Counter off the back foot","Finte vor jedem Schlag":"Feint before every punch","Volles Tempo: Dreier-Kombis":"Full pace: three-punch combos","Winkel suchen: seitlich raus":"Find angles: step off to the side","Aufwärtshaken im Nahkampf":"Uppercuts on the inside"};
+const en=()=>S.lang==="en";
+function t(x){ return en() && EN[x]!=null ? EN[x] : x; }
+function applyLang(){
+  document.documentElement.lang=en()?"en":"de";
+  const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT); let n;
+  while((n=w.nextNode())){
+    if(n.parentNode.nodeName==="SCRIPT") continue;
+    const o=n.__de!==undefined ? n.__de : n.nodeValue, k=o.trim().replace(/\s+/g," ");
+    if(!k || EN[k]==null) continue;
+    n.__de=o; n.nodeValue = en() ? o.replace(o.trim(), EN[k]) : o;
+  }
+  if(!KEYDE) KEYDE=$("key").innerHTML;
+  $("key").innerHTML = en() ? KEYEN : KEYDE;
+  [["mute","Ton an oder aus"],["reset","Stopp und zurück"],["skip","Phase überspringen"]].forEach(([id,x])=>$(id).setAttribute("aria-label",t(x)));
+  FIELDS.forEach(f=>{
+    const d=$("dec-"+f.k), i=$("inc-"+f.k); if(!d) return;
+    d.setAttribute("aria-label", en() ? "Decrease "+t(f.label).toLowerCase() : f.label+" verringern");
+    i.setAttribute("aria-label", en() ? "Increase "+t(f.label).toLowerCase() : f.label+" erhöhen");
+  });
+}
+let KEYDE=""; const KEYEN="<b>1</b> Jab · <b>2</b> Cross · <b>3</b> Lead hook · <b>4</b> Rear hook · <b>5</b> Lead uppercut · <b>6</b> Rear uppercut";
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} if(typeof syncHash==="function") syncHash(); }
 
 const FIELDS = [
@@ -456,11 +488,11 @@ const FIELDS = [
   {k:"work", label:"Rundenzeit", min:15, max:600, step:15, fmt:mmss},
   {k:"rest", label:"Pause", min:0, max:300, step:5, fmt:mmss},
   {k:"prep", label:"Vorbereitung", hint:"Vor der ersten Runde", min:0, max:60, step:5, fmt:mmss},
-  {k:"warn", label:"Vorwarnung", hint:"Vor dem Rundenende", min:0, max:30, step:5, fmt:v=>v? v+" s":"aus"},
+  {k:"warn", label:"Vorwarnung", hint:"Vor dem Rundenende", min:0, max:30, step:5, fmt:v=>v? v+" s":t("aus")},
   {k:"comboEvery", label:"Kombi alle", hint:"Abstand der Ansagen", min:4, max:30, step:2, fmt:v=>v+" s"},
   {k:"kg", label:"Gewicht", box:"rows-kcal", min:40, max:160, step:1, fmt:v=>v+" kg"},
   {k:"cm", label:"Größe", box:"rows-kcal", min:140, max:215, step:1, fmt:v=>v+" cm"},
-  {k:"age", label:"Alter", box:"rows-kcal", min:12, max:90, step:1, fmt:v=>v+" J."}
+  {k:"age", label:"Alter", box:"rows-kcal", min:12, max:90, step:1, fmt:v=>v+t(" J.")}
 ];
 /* Kalorien-Schätzung.
    1) Grundumsatz nach Mifflin-St Jeor aus Gewicht, Größe, Alter und Geschlecht (kcal pro Tag).
@@ -505,6 +537,7 @@ const PRESETS = [
 ];
 const COMBOS = [[1,2],[1,1,2],[1,2,3],[1,2,3,2],[2,3,2],[1,2,5,2],[1,6,3,2],[1,2,3,6],[3,2,3],[1,2,1,2],[5,6,3],[1,3,2],[1,2,3,4],[1,4,3,2]];
 const PUNCH = {1:"Jab",2:"Cross",3:"Haken",4:"Haken",5:"Aufwärtshaken",6:"Aufwärtshaken"};
+const NUMEN = {1:"one",2:"two",3:"three",4:"four",5:"five",6:"six"};
 const NUMWORD = {1:"eins",2:"zwei",3:"drei",4:"vier",5:"fünf",6:"sechs"};
 const TASKS = [
   "Nur Jab – Distanz halten","Jab-Cross, danach raus","Körpertreffer einbauen","Beinarbeit: ständig in Bewegung",
@@ -608,10 +641,10 @@ const sndErr={};
 function sndState(){
   const el=$("snd-state"); if(!el) return;
   const need=Object.keys(SND), ok=need.filter(k=>bufs[k]), bad=need.filter(k=>sndErr[k]);
-  el.textContent = !ac ? "Ton: startet beim ersten Tipper" :
-    bad.length ? "Ton: Aufnahme lädt nicht ("+bad.join(", ")+")" :
-    ok.length<need.length ? "Ton: lädt …" :
-    ac.state==="running" ? "Ton: bereit" : "Ton: pausiert, einmal tippen";
+  el.textContent = !ac ? t("Ton: startet beim ersten Tipper") :
+    bad.length ? t("Ton: Aufnahme lädt nicht (")+bad.join(", ")+")" :
+    ok.length<need.length ? t("Ton: lädt …") :
+    ac.state==="running" ? t("Ton: bereit") : t("Ton: pausiert, einmal tippen");
 }
 function loadSounds(){
   Object.keys(SND).forEach(k=>{
@@ -723,7 +756,7 @@ function callRound(round,inMs){
 function say(text){
   if(!S.sound) return;
   try{
-    const u=new SpeechSynthesisUtterance(text); u.lang="de-DE"; u.rate=1.15;
+    const u=new SpeechSynthesisUtterance(text); u.lang=en()?"en-US":"de-DE"; u.rate=1.15;
     speechSynthesis.cancel(); speechSynthesis.speak(u);
   }catch(e){}
 }
@@ -741,16 +774,16 @@ function primeVoice(){ /* iPhone erlaubt Sprache erst nach einem Tipper */
 }
 /* ---------- Persönlich ---------- */
 function nm(){ return (S.name||"").trim().slice(0,20); }
-function poss(){ const n=nm(); return n ? n+(/[sßxz]$/i.test(n) ? "’ " : "s ") : ""; }
+function poss(){ const n=nm(); return !n ? "" : en() ? n+(/s$/i.test(n) ? "’ " : "’s ") : n+(/[sßxz]$/i.test(n) ? "’ " : "s "); }
 function personalize(){
   const n=nm(), h=new Date().getHours();
   const hello=$("hello"); hello.textContent="";
   if(n){
-    hello.append(h<11 ? "Guten Morgen, " : h<18 ? "Bereit, " : "Guten Abend, ");
+    hello.append(t(h<11 ? "Guten Morgen, " : h<18 ? "Bereit, " : "Guten Abend, "));
     const b=document.createElement("b"); b.textContent=n; hello.append(b, h>=11&&h<18 ? "?" : "");
   }
-  $("h-profile").textContent = n ? poss()+"Profil" : "Profil und Kalorien";
-  $("h-stats").textContent = n ? poss()+"Auswertung" : "Auswertung";
+  $("h-profile").textContent = n ? poss()+t("Profil") : t("Profil und Kalorien");
+  $("h-stats").textContent = n ? poss()+(en()?"stats":"Auswertung") : t("Auswertung");
   if(document.activeElement!==$("name")) $("name").value=n;
 }
 function flash(){ const f=$("flash"); f.classList.remove("go"); void f.offsetWidth; f.classList.add("go"); }
@@ -782,17 +815,17 @@ function enter(phase, round, at){
   document.body.dataset.phase=phase; document.body.classList.remove("warn");
   if(phase!=="prep") flash();
   const T=$("task");
-  if(phase==="prep"){ T.textContent = S.tasks ? "Runde 1: "+taskFor(1) : ""; }
+  if(phase==="prep"){ T.textContent = S.tasks ? t("Runde 1: ")+t(taskFor(1)) : ""; }
   if(phase==="work"){
     if(preBell) preBell=false; else { bell(1); callRound(round,0); }
     st.comboAt = at + S.comboEvery*1000;
     const task = S.tasks ? taskFor(round) : "";
-    T.textContent = task;
+    T.textContent = t(task);
     coach((round>=S.rounds && S.rounds>1 ? "Letzte Runde"+(nm()?", "+nm():"") : "Runde "+round)+(task ? ". "+task.replace(/[–:]/g,",") : ""));
   }
   if(phase==="rest"){
     if(preBell) preBell=false; else bell(3);
-    T.textContent = S.tasks ? "Als Nächstes: "+taskFor(round+1) : "";
+    T.textContent = S.tasks ? t("Als Nächstes: ")+t(taskFor(round+1)) : "";
     coach("Pause", 1500);
   }
   if(phase==="done"){
@@ -802,7 +835,7 @@ function enter(phase, round, at){
     $("r-rounds").textContent=st.fought; $("r-time").textContent=mmss(Math.round(st.worked/1000));
     $("r-kcal").textContent=Math.round(kcalFor(st.worked, st.rested));
     const s=stats();
-    T.textContent = (nm() ? "Stark, "+nm()+". " : "")+"Heute gesamt: ca. "+s.kcalToday+" kcal · "+s.roundsToday+(s.roundsToday===1?" Runde":" Runden");
+    T.textContent = (nm() ? t("Stark, ")+nm()+". " : "")+t("Heute gesamt: ca. ")+s.kcalToday+" kcal · "+s.roundsToday+t(s.roundsToday===1?" Runde":" Runden");
     coach("Geschafft"+(nm()?", "+nm():"")+". Starkes Training.", 1600);
   }
 }
@@ -855,8 +888,8 @@ function msLeft(){ return st.paused ? st.left : st.endAt-Date.now(); }
 
 function showCombo(){
   const c=COMBOS[Math.floor(Math.random()*COMBOS.length)];
-  $("combo").innerHTML="<b>"+c.join(" ")+"</b><span>"+c.map(n=>PUNCH[n]).join(" · ")+"</span>";
-  say(c.map(n=>NUMWORD[n]).join(", "));
+  $("combo").innerHTML="<b>"+c.join(" ")+"</b><span>"+c.map(n=>t(PUNCH[n])).join(" · ")+"</span>";
+  say(c.map(n=>(en()?NUMEN:NUMWORD)[n]).join(", "));
 }
 
 function tick(){
@@ -911,27 +944,27 @@ function render(){
   body.classList.toggle("warn", p==="work" && !st.paused && S.warn>0 && st.dur>S.warn && sec<=S.warn && sec>0);
   body.classList.toggle("paused", st.paused);
 
-  $("phase").textContent = st.paused ? "Pausiert" : NAMES[p];
+  $("phase").textContent = t(st.paused ? "Pausiert" : NAMES[p]);
   const shownRound = p==="idle"||p==="prep" ? 1 : st.round;
-  $("round").innerHTML = p==="done" ? "<b>"+st.fought+"</b> "+(st.fought===1?"Runde":"Runden")+" geschafft" : "Runde <b>"+shownRound+"</b> / "+S.rounds;
+  $("round").innerHTML = p==="done" ? "<b>"+st.fought+"</b> "+t(st.fought===1?"Runde geschafft":"Runden geschafft") : t("Runde")+" <b>"+shownRound+"</b> / "+S.rounds;
   const counting = active() && (p==="prep"||p==="rest") && sec<=3 && sec>0;
   $("clock").classList.toggle("count", counting);
   $("clock").textContent = counting ? String(sec) : p==="idle" ? mmss(S.work) : p==="done" ? mmss(Math.round(st.worked/1000)) : mmss(sec);
   $("prog").style.strokeDashoffset = active() && st.dur ? (RING*(1-left/(st.dur*1000))).toFixed(2) : "0";
   const run = active() ? Math.max(0, st.dur*1000 - left) : 0;
-  $("kcal").textContent = p==="idle"||p==="done" ? "" : "ca. "+Math.round(kcalFor(st.worked+(p==="work"?run:0), st.rested+(p==="rest"?run:0)))+" kcal";
+  $("kcal").textContent = p==="idle"||p==="done" ? "" : t("ca. ")+Math.round(kcalFor(st.worked+(p==="work"?run:0), st.rested+(p==="rest"?run:0)))+" kcal";
   /* Unter dem Ring steht immer nur das, was als Nächstes zählt: was gleich kommt, oder dass jetzt Endspurt ist.
      (Die Gesamtzeit stand hier vorher, das fand Mikail beim Laufen nicht hilfreich.) */
   if(active() && !S.tasks){
     const last=S.rounds>1 && st.round>=S.rounds, nextLast=S.rounds>1 && st.round+1>=S.rounds;
     $("task").textContent =
-      p==="prep" ? "Gleich Runde 1" :
-      p==="rest" ? (nextLast ? "Gleich die letzte Runde" : "Gleich Runde "+(st.round+1)+" von "+S.rounds) :
-      (S.warn>0 && st.dur>S.warn && sec<=S.warn) ? "Endspurt" :
-      last ? "Letzte Runde" :
-      S.rest>0 ? "Danach "+mmss(S.rest)+" Pause" : "Danach Runde "+(st.round+1);
+      p==="prep" ? t("Gleich Runde 1") :
+      p==="rest" ? (nextLast ? t("Gleich die letzte Runde") : t("Gleich Runde ")+(st.round+1)+t(" von ")+S.rounds) :
+      (S.warn>0 && st.dur>S.warn && sec<=S.warn) ? t("Endspurt") :
+      last ? t("Letzte Runde") :
+      S.rest>0 ? t("Danach ")+mmss(S.rest)+t(" Pause") : t("Danach Runde ")+(st.round+1);
   }
-  $("summary").textContent = S.rounds+" × "+mmss(S.work)+" · Pause "+mmss(S.rest)+" · "+Math.round(totalSecs()/60)+" Min · ca. "+
+  $("summary").textContent = S.rounds+" × "+mmss(S.work)+" · "+t("Pause ")+mmss(S.rest)+" · "+Math.round(totalSecs()/60)+t(" Min · ca. ")+
     Math.round(kcalFor(S.rounds*S.work*1000, (S.rounds-1)*S.rest*1000))+" kcal";
 
   const pips=$("pips");
@@ -944,7 +977,7 @@ function render(){
     d.className="pip"+(done?" done":"")+(n===st.round && p==="work"?" now":"");
   });
 
-  $("main").textContent = p==="idle" ? "Start" : p==="done" ? "Nochmal" : st.paused ? "Weiter" : "Anhalten"; /* nicht "Pause": so heißt schon die Rundenpause */
+  $("main").textContent = t(p==="idle" ? "Start" : p==="done" ? "Nochmal" : st.paused ? "Weiter" : "Anhalten"); /* nicht "Pause": so heißt schon die Rundenpause */
   $("reset").hidden = p==="idle";
   $("skip").hidden = !active();
   $("mute").setAttribute("aria-pressed", String(!!S.sound));
@@ -995,6 +1028,7 @@ function buildSetup(){
     b.addEventListener("click",()=>{ S.met=i; save(); refreshSetup(); render(); });
     $("mets").appendChild(b);
   });
+  ["de","en"].forEach(k=>$("lang-"+k).addEventListener("click",()=>{ S.lang=k; save(); applyLang(); refreshSetup(); render(); sndState(); }));
   SWITCHES.forEach(([k,id])=>{
     $(id).addEventListener("click",()=>{ S[k]=!S[k]; save(); if(k==="sound"){ if(S.sound) bell(1); else { stopHits(); relax(); } } refreshSetup(); render(); });
   });
@@ -1006,13 +1040,13 @@ function buildPresets(){
   const same=p=>p.rounds===S.rounds&&p.work===S.work&&p.rest===S.rest;
   list.forEach((p,i)=>{
     const b=document.createElement("button"); b.className="chip"+(same(p)?" on":""); b.id="preset-"+i;
-    b.innerHTML="<b>"+p.name+"</b><span>"+p.rounds+" × "+mmss(p.work)+" · Pause "+mmss(p.rest)+"</span>";
+    b.innerHTML="<b>"+t(p.name)+"</b><span>"+p.rounds+" × "+mmss(p.work)+" · "+t("Pause ")+mmss(p.rest)+"</span>";
     b.addEventListener("click",()=>{ S.rounds=p.rounds; S.work=p.work; S.rest=p.rest; if(p.kind) S.kind=p.kind; save(); refreshSetup(); render(); });
     pr.appendChild(b);
   });
   if(!list.some(same)){
     const b=document.createElement("button"); b.className="chip save"; b.id="preset-save";
-    b.innerHTML="<b>+ Speichern</b><span>als Mein Training</span>";
+    b.innerHTML="<b>"+t("+ Speichern")+"</b><span>"+t("als Mein Training")+"</span>";
     b.addEventListener("click",()=>{ S.custom={rounds:S.rounds,work:S.work,rest:S.rest,kind:S.kind}; save(); refreshSetup(); });
     pr.appendChild(b);
   }
@@ -1027,11 +1061,12 @@ function refreshSetup(){
   const s=stats();
   $("st-kcal").textContent=s.kcalToday; $("st-rounds").textContent=s.roundsToday; $("st-week").textContent=s.weekN; $("st-streak").textContent=s.streak;
   const max=Math.max(1,...s.week.map(x=>x.kcal)), DAYS=["Mo","Di","Mi","Do","Fr","Sa","So"];
-  $("week").innerHTML=s.week.map((x,i)=>'<div class="day'+(x.today?" today":"")+'"><span class="v">'+(x.kcal||"")+'</span><i style="height:'+(x.kcal?Math.max(6,Math.round(x.kcal/max*100)):0)+'%"></i><span class="d">'+DAYS[i]+'</span></div>').join("");
-  $("weeksum").textContent="ca. "+s.weekKcal+" kcal";
+  $("week").innerHTML=s.week.map((x,i)=>'<div class="day'+(x.today?" today":"")+'"><span class="v">'+(x.kcal||"")+'</span><i style="height:'+(x.kcal?Math.max(6,Math.round(x.kcal/max*100)):0)+'%"></i><span class="d">'+t(DAYS[i])+'</span></div>').join("");
+  $("weeksum").textContent=t("ca. ")+s.weekKcal+" kcal";
   if(!KINDS[S.kind]) S.kind="sparring";
   if(!THEMES[S.theme]) S.theme="green";
   Object.keys(THEMES).forEach(k=>$("theme-"+k).setAttribute("aria-pressed",String(S.theme===k)));
+  ["de","en"].forEach(k=>$("lang-"+k).setAttribute("aria-pressed",String(S.lang===k)));
   ["m","f"].forEach(k=>$("sex-"+k).setAttribute("aria-pressed",String((S.sex==="f"?"f":"m")===k)));
   Object.keys(KINDS).forEach(k=>$("kind-"+k).setAttribute("aria-pressed",String(S.kind===k)));
   LEVELS.forEach((n,i)=>$("met-"+i).setAttribute("aria-pressed",String(S.met===i)));
@@ -1073,13 +1108,13 @@ function iconGuide(live, standalone){
     const steps = standalone
       ? ["Tippe unten auf <b>Link kopieren</b>.","Öffne <b>Safari</b> und füge den Link in die Adresszeile ein.","Tippe auf <b>Teilen</b>, dann auf <b>Zum Home-Bildschirm</b> und <b>Hinzufügen</b>.","Lösche danach das alte Symbol."]
       : ["Tippe auf <b>Fertig</b> und dann in Safari auf <b>Teilen</b>.","Wähle <b>Zum Home-Bildschirm</b> und tippe auf <b>Hinzufügen</b>.","Lösche das alte Symbol, falls du schon eins hast."];
-    $("ih-steps").innerHTML=steps.map(t=>"<li>"+t+"</li>").join("");
-    $("ih-copy").hidden=!standalone; $("ih-copy").textContent="Link kopieren";
+    $("ih-steps").innerHTML=steps.map(x=>"<li>"+t(x)+"</li>").join("");
+    $("ih-copy").hidden=!standalone; $("ih-copy").textContent=t("Link kopieren");
     $("iconhelp").hidden=false;
   });
   $("ih-copy").addEventListener("click",async()=>{
-    try{ await navigator.clipboard.writeText(url()); $("ih-copy").textContent="Link kopiert"; }
-    catch(e){ $("ih-copy").textContent="Kopieren nicht möglich"; }
+    try{ await navigator.clipboard.writeText(url()); $("ih-copy").textContent=t("Link kopiert"); }
+    catch(e){ $("ih-copy").textContent=t("Kopieren nicht möglich"); }
   });
   $("ih-close").addEventListener("click",()=>{ $("iconhelp").hidden=true; });
 }
@@ -1088,7 +1123,7 @@ function iconGuide(live, standalone){
 (function(){
   const b=$("wipe"); let armed=0;
   b.addEventListener("click",()=>{
-    if(!armed){ b.textContent="Wirklich alles löschen? Nochmal tippen"; armed=setTimeout(()=>{ armed=0; b.textContent="App zurücksetzen"; },4000); return; }
+    if(!armed){ b.textContent=t("Wirklich alles löschen? Nochmal tippen"); armed=setTimeout(()=>{ armed=0; b.textContent=t("App zurücksetzen"); },4000); return; }
     clearTimeout(armed);
     try{ localStorage.removeItem(KEY); localStorage.removeItem(LOGKEY); }catch(e){}
     try{ history.replaceState(null,"",location.pathname); }catch(e){}
@@ -1121,7 +1156,7 @@ function boot(data){
     S.onboarded=true;
   }
   save();
-  applyTheme(); buildSetup(); refreshSetup(); welcome();
+  applyTheme(); buildSetup(); applyLang(); refreshSetup(); welcome();
   setTimeout(()=>document.body.classList.remove("intro"),1300);
   const live=/github\.io$/.test(location.hostname);
   const standalone=!!navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
@@ -1129,9 +1164,9 @@ function boot(data){
   iconGuide(live, standalone);
   $("share").addEventListener("click",async()=>{
     const url=location.origin+location.pathname, b=$("share");
-    try{ if(navigator.share){ await navigator.share({title:"Boxtimer", text:"Rundentimer fürs Boxen, kostenlos und ohne Werbung", url}); return; } }catch(e){ if(e && e.name==="AbortError") return; }
-    try{ await navigator.clipboard.writeText(url); b.textContent="Link kopiert"; }catch(e){ b.textContent=url.replace(/^https?:\/\//,""); }
-    setTimeout(()=>{ b.textContent="App teilen"; },2500);
+    try{ if(navigator.share){ await navigator.share({title:"Boxtimer", text:t("Rundentimer fürs Boxen, kostenlos und ohne Werbung"), url}); return; } }catch(e){ if(e && e.name==="AbortError") return; }
+    try{ await navigator.clipboard.writeText(url); b.textContent=t("Link kopiert"); }catch(e){ b.textContent=url.replace(/^https?:\/\//,""); }
+    setTimeout(()=>{ b.textContent=t("App teilen"); },2500);
   });
   audio(); /* Aufnahmen schon beim Öffnen dekodieren, damit die erste Glocke echt klingt */
   if(data && data.phase && data.phase!=="idle" && data.phase!=="done"){
