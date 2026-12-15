@@ -385,9 +385,9 @@ p,li,h1,h2,.summary,.hello,.task,.lab,.hint,.stat span,.fine,.later,.combo span{
         <span class="hint">Glocke: Start und Ende. Drei Holzschläge: Vorwarnung. Tick: die letzten 3 Sekunden.</span>
         <span class="hint" id="snd-state">Ton: startet beim ersten Tipper</span></span>
         <button class="switch" id="sw-sound" role="switch" aria-labelledby="l-sound"></button></div>
-      <div class="row" hidden><span class="lab" id="l-voice">Sprachansage
-        <span class="hint">Runde, Pause und Ende</span></span>
-        <button class="switch" id="sw-voice" role="switch" aria-labelledby="l-voice"></button></div>
+      <div class="row"><span class="lab" id="l-call">Rundenansage
+        <span class="hint">„Round one“ kurz nach der Startglocke</span></span>
+        <button class="switch" id="sw-call" role="switch" aria-labelledby="l-call"></button></div>
       <div class="row"><span class="lab" id="l-tasks">Rundenaufgaben
         <span class="hint">Jede Runde ein Schwerpunkt</span></span>
         <button class="switch" id="sw-tasks" role="switch" aria-labelledby="l-tasks"></button></div>
@@ -444,7 +444,7 @@ const $ = id => document.getElementById(id);
 const KEY = "boxtimer.settings.v1";
 
 /* ---------- Einstellungen ---------- */
-const DEFAULTS = {rounds:6, work:180, rest:60, prep:10, warn:10, comboEvery:10, sound:true, combos:false, voice:true, tasks:false, theme:"green", custom:null, kg:75, cm:178, age:25, sex:"m", met:1, kind:"sparring", name:"", onboarded:false};
+const DEFAULTS = {rounds:6, work:180, rest:60, prep:10, warn:10, comboEvery:10, sound:true, combos:false, voice:true, call:true, tasks:false, theme:"green", custom:null, kg:75, cm:178, age:25, sex:"m", met:1, kind:"sparring", name:"", onboarded:false};
 let S = Object.assign({}, DEFAULTS);
 let hadTheme=false;
 try { const saved=JSON.parse(localStorage.getItem(KEY) || "{}"); hadTheme=!!(saved && saved.theme); Object.assign(S, saved); } catch(e){}
@@ -554,7 +554,7 @@ function audio(){
       try{ if(navigator.audioSession) navigator.audioSession.type="playback"; }catch(e){} /* iPhone: auch bei Stummschalter hörbar */
       ac = new (window.AudioContext||window.webkitAudioContext)();
       ac.onstatechange=sndState;
-      loadSounds();
+      loadSounds(); loadVoice();
     }
     if(active()) unmute();
     /* Nicht nur "suspended": das iPhone setzt den Ton auf "interrupted", sobald die App im Hintergrund war oder das Handy gesperrt wurde. */
@@ -686,6 +686,40 @@ function beep(inMs){
   o.connect(v); v.connect(out()); o.start(t); o.stop(t+.07);
   pend.push(o); o.onended=()=>{ pend=pend.filter(x=>x!==o); };
 }
+/* Rundenansage: "Round one" ... "Final round", echte Stimme (ElevenLabs, Brian), von Mikail am 15.12.2026 aus vier
+   Hörproben gewählt. Kurz, leise, direkt nach dem Glockenschlag. Die Clips liegen in voice.json und werden beim
+   ersten Tipper geladen. Fehlt ein Clip, bleibt es still: nie die Gerätestimme als Ersatz. */
+const VO={}; let voLoad=false;
+function loadVoice(){
+  if(voLoad||!ac) return; voLoad=true;
+  fetch("voice.json").then(r=>r.json()).then(j=>{
+    Object.keys(j).forEach(k=>{
+      try{
+        const bin=atob(j[k]), u8=new Uint8Array(bin.length);
+        for(let i=0;i<bin.length;i++) u8[i]=bin.charCodeAt(i);
+        const done=b=>{
+          if(!b||VO[k]) return;
+          /* Stille am Anfang überspringen, damit jede Ansage gleich schnell nach der Glocke einsetzt */
+          const d=b.getChannelData(0); let pk=0; for(let i=0;i<d.length;i+=8){ const v=Math.abs(d[i]); if(v>pk) pk=v; }
+          let a=0; while(a<d.length && Math.abs(d[a])<pk*.05) a++;
+          VO[k]={buf:b, at:Math.max(0,a/b.sampleRate-.01), pk:pk||1};
+        };
+        const r=ac.decodeAudioData(u8.buffer, done, ()=>{});
+        if(r&&r.then) r.then(done,()=>{});
+      }catch(e){}
+    });
+  }).catch(()=>{ voLoad=false; });
+}
+/* inMs = Zeitpunkt des Glockenschlags. Die Stimme setzt 0,42 s danach ein, gleich laut bei jeder Runde. */
+function callRound(round,inMs){
+  if(!S.call) return;
+  const a=audio(); if(!a) return;
+  loadVoice();
+  const v=VO[round>=S.rounds && S.rounds>1 ? "final" : "r"+round]; if(!v) return;
+  const t=a.currentTime+Math.max(.03,(inMs||0)/1000)+.42, src=a.createBufferSource(), g=a.createGain();
+  src.buffer=v.buf; g.gain.value=.5/v.pk; src.connect(g); g.connect(out()); src.start(t,v.at);
+  pend.push(src); src.onended=()=>{ pend=pend.filter(x=>x!==src); };
+}
 function say(text){
   if(!S.sound) return;
   try{
@@ -750,7 +784,7 @@ function enter(phase, round, at){
   const T=$("task");
   if(phase==="prep"){ T.textContent = S.tasks ? "Runde 1: "+taskFor(1) : ""; }
   if(phase==="work"){
-    if(preBell) preBell=false; else bell(1);
+    if(preBell) preBell=false; else { bell(1); callRound(round,0); }
     st.comboAt = at + S.comboEvery*1000;
     const task = S.tasks ? taskFor(round) : "";
     T.textContent = task;
@@ -848,7 +882,11 @@ function tick(){
           const inMs=st.endAt-n*1000-now;
           if(inMs>1500) continue;
           st.plan[n]=1;
-          if(n===0){ bell(st.phase==="work" && (st.round>=S.rounds || S.rest>0) ? 3 : 1, inMs); preBell=true; }
+          if(n===0){
+            const ends = st.phase==="work" && (st.round>=S.rounds || S.rest>0); /* Runde endet in Pause oder Schluss */
+            bell(ends?3:1, inMs); preBell=true;
+            if(!ends) callRound(st.phase==="prep" ? 1 : st.round+1, inMs);
+          }
           else if(inMs>-60) beep(inMs);
         }
       }
@@ -961,7 +999,7 @@ function buildSetup(){
     $(id).addEventListener("click",()=>{ S[k]=!S[k]; save(); if(k==="sound"){ if(S.sound) bell(1); else { stopHits(); relax(); } } refreshSetup(); render(); });
   });
 }
-const SWITCHES=[["sound","sw-sound"],["voice","sw-voice"],["tasks","sw-tasks"],["combos","sw-combos"]];
+const SWITCHES=[["sound","sw-sound"],["call","sw-call"],["tasks","sw-tasks"],["combos","sw-combos"]];
 function buildPresets(){
   const pr=$("presets"), x=pr.scrollLeft; pr.innerHTML="";
   const list=(S.custom ? [Object.assign({name:"Mein Training"},S.custom)] : []).concat(PRESETS);
